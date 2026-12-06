@@ -24,13 +24,15 @@ describe('project', () => {
     expect(pts).toHaveLength(3);
     expect(pts[0]).toMatchObject({ month: '2026-12', incomeCents: 300000, fixedCents: 0, variableCents: 30000, balanceCents: 470000, balanceWithWishlistCents: 470000 });
     expect(pts[1]).toMatchObject({ month: '2027-01', incomeCents: 300000, fixedCents: 120000, variableCents: 50000, wishlistCents: 80000, balanceCents: 600000, balanceWithWishlistCents: 520000 });
-    expect(pts[2]).toMatchObject({ month: '2027-02', balanceCents: 730000, balanceWithWishlistCents: 650000, netIfSettledCents: 760000 });
+    expect(pts[2]).toMatchObject({ month: '2027-02', balanceCents: 730000, balanceWithWishlistCents: 650000, netIfSettledCents: 880000 });
+    expect(pts[0].netIfSettledCents).toBe(500000);
   });
 
   it('uses cash out for rules the brother pays', () => {
     const pts = project({ today: '2026-12-06', cashStartCents: 0, tabCents: 0, months: 1,
       rules: [rule({ amountCents: 120000, myShareCents: 60000, paidBy: 'brother' })], txns: [], plannedWishes: [] });
     expect(pts[1].fixedCents).toBe(0);
+    expect(pts[1].netIfSettledCents).toBe(-60000);
   });
 
   it('counts overdue wishes in month 0', () => {

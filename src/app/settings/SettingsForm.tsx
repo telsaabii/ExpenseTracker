@@ -2,12 +2,14 @@
 import { useActionState } from 'react';
 import { saveSettingsAction, type SettingsState } from './actions';
 import { FieldError } from '@/components/ui';
+import { useSubmit } from '@/components/useSubmit';
 import type { Settings } from '@/lib/domain/types';
 import { centsToInput } from '@/lib/money';
 
 export function SettingsForm({ s }: { s: Settings }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveSettingsAction, { errors: {} });
   const e = state.errors;
+  const onSubmit = useSubmit(action);
   const field = (name: string, label: string, value: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div>
       <label className="label" htmlFor={name}>{label}</label>
@@ -16,7 +18,7 @@ export function SettingsForm({ s }: { s: Settings }) {
     </div>
   );
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       {field('startDate', 'Start date', s.startDate, { type: 'date' })}
       <p className="-mt-2 text-xs text-stone-500">Balances below are what you had at the end of this day. Only entries after it change your balance; earlier entries count as history (they still feed averages and monthly views).</p>
       <div className="grid grid-cols-2 gap-3">

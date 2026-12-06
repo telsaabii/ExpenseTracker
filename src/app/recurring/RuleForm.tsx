@@ -3,6 +3,7 @@ import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import { saveRuleAction, type RuleFormState } from './actions';
 import { FieldError } from '@/components/ui';
+import { useSubmit } from '@/components/useSubmit';
 import type { Category, RecurringRule } from '@/lib/domain/types';
 import { centsToInput, parseMoney } from '@/lib/money';
 import { defaultMyShare } from '@/lib/domain/shared';
@@ -16,13 +17,14 @@ function Inner({ categories, today, initial, state, action, pending }: {
   categories: Category[]; today: string; initial?: RecurringRule; state: RuleFormState; action: (fd: FormData) => void; pending: boolean;
 }) {
   const e = state.errors;
+  const onSubmit = useSubmit(action);
   const [kind, setKind] = useState<'expense' | 'income'>(initial?.kind ?? 'expense');
   const [amount, setAmount] = useState(initial ? centsToInput(initial.amountCents) : '');
   const [categoryId, setCategoryId] = useState(String(initial?.categoryId ?? ''));
   const [costType, setCostType] = useState(initial?.costType ?? 'fixed');
   const [shared, setShared] = useState(initial ? initial.kind === 'expense' && (initial.paidBy !== 'me' || initial.myShareCents !== initial.amountCents) : false);
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <input type="hidden" name="kind" value={kind} />
       <div className="flex gap-1 rounded-lg bg-stone-100 p-1">

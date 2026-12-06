@@ -15,10 +15,11 @@ export interface ProjectionInput {
   plannedWishes: { priceCents: number; plannedMonth: string }[];
 }
 
-/** Cash a rule moves on its due date: + for income, − for expenses (what actually leaves my account). */
-function ruleCash(r: RecurringRule): number {
-  if (r.kind === 'income') return r.amountCents;
-  return -deriveExpense({ amountCents: r.amountCents, paidBy: r.paidBy ?? 'me', myShareCents: r.myShareCents ?? r.amountCents }).cashOutCents;
+/** Cash a rule moves on its due date (+ income, − what actually leaves my account) and its brother-tab change. */
+function ruleEffect(r: RecurringRule): { cash: number; tab: number } {
+  if (r.kind === 'income') return { cash: r.amountCents, tab: 0 };
+  const e = deriveExpense({ amountCents: r.amountCents, paidBy: r.paidBy ?? 'me', myShareCents: r.myShareCents ?? r.amountCents });
+  return { cash: -e.cashOutCents, tab: e.tabDeltaCents };
 }
 
 /**
@@ -37,14 +38,16 @@ export function project(input: ProjectionInput): ProjectionPoint[] {
   const points: ProjectionPoint[] = [];
   let balance = input.cashStartCents;
   let withWish = input.cashStartCents;
+  let tab = input.tabCents;
   for (let i = 0; i <= months; i++) {
     const month = addMonths(current, i);
     let incomeCents = 0, fixedCents = 0;
     for (const r of active) {
       const due = clampDay(month, r.dayOfMonth);
       if (due < r.startDate || (i === 0 && due <= today)) continue;
-      const cash = ruleCash(r);
+      const { cash, tab: tabDelta } = ruleEffect(r);
       if (cash >= 0) incomeCents += cash; else fixedCents -= cash;
+      tab += tabDelta;
     }
     const variableCents = i === 0 ? Math.max(0, avgVar - loggedVarThisMonth) : avgVar;
     const wishlistCents = input.plannedWishes
@@ -55,7 +58,7 @@ export function project(input: ProjectionInput): ProjectionPoint[] {
     withWish += delta - wishlistCents;
     points.push({
       month, incomeCents, fixedCents, variableCents, wishlistCents,
-      balanceCents: balance, balanceWithWishlistCents: withWish, netIfSettledCents: balance + input.tabCents,
+      balanceCents: balance, balanceWithWishlistCents: withWish, netIfSettledCents: balance + tab,
     });
   }
   return points;

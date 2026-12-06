@@ -30,7 +30,7 @@ async function Projection({ searchParams }: { searchParams: SP }) {
 
   const points = project({
     today, months, cashStartCents: snap.balances.cashTotalCents, tabCents: snap.balances.tabCents,
-    rules: listRules(db), txns: snap.txns, plannedWishes: planned,
+    rules: listRules(db), txns: snap.trendTxns, plannedWishes: planned,
   });
   const end = points[points.length - 1];
   const hasWish = planned.length > 0;

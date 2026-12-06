@@ -26,7 +26,7 @@ async function Dashboard() {
   const prev = monthSummary(snap.txns, addMonths(thisMonth, -1), cats);
   const runway = snap.avgSpendingCents > 0 ? b.cashTotalCents / snap.avgSpendingCents : null;
   const planned = listWishes(db).filter((w) => !w.boughtTxnId && w.plannedMonth).map((w) => ({ priceCents: w.priceCents, plannedMonth: w.plannedMonth! }));
-  const points = project({ today, months: 6, cashStartCents: b.cashTotalCents, tabCents: b.tabCents, rules: listRules(db), txns: snap.txns, plannedWishes: planned });
+  const points = project({ today, months: 6, cashStartCents: b.cashTotalCents, tabCents: b.tabCents, rules: listRules(db), txns: snap.trendTxns, plannedWishes: planned });
   const isNew = snap.txns.length === 0 && settings.bankOpeningCents === 0 && settings.cashOpeningCents === 0;
 
   const tab = Math.abs(b.tabCents);

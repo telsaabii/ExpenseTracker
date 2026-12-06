@@ -2,12 +2,14 @@
 import { useActionState } from 'react';
 import { addWishAction, type WishFormState } from './actions';
 import { FieldError } from '@/components/ui';
+import { useSubmit } from '@/components/useSubmit';
 
 export function WishForm() {
   const [state, action, pending] = useActionState<WishFormState, FormData>(addWishAction, { errors: {} });
   const e = state.errors;
+  const onSubmit = useSubmit(action);
   return (
-    <form key={state.savedAt ?? 0} action={action} className="space-y-3">
+    <form key={state.savedAt ?? 0} onSubmit={onSubmit} className="space-y-3">
       <div>
         <label className="label" htmlFor="name">What do you want?</label>
         <input id="name" name="name" className="input" placeholder="New laptop" />

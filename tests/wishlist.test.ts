@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { wishlistStats } from '@/lib/domain/wishlist';
 import { createDb } from '@/lib/db/client';
 import { createWish, listWishes, markBought } from '@/lib/repo/wishlist';
-import { getTxn } from '@/lib/repo/transactions';
+import { getTxn, listTxns } from '@/lib/repo/transactions';
 import type { WishItem } from '@/lib/domain/types';
 
 const item = (p: Partial<WishItem>): WishItem => ({ id: 1, name: 'Laptop', priceCents: 90000, priority: 2, targetDate: null, plannedMonth: null, url: null, note: null, boughtTxnId: null, ...p });
@@ -33,5 +33,13 @@ describe('markBought', () => {
     const t = getTxn(db, txnId)!;
     expect(t).toMatchObject({ kind: 'expense', amountCents: 25000, paidBy: 'me', myShareCents: 25000, account: 'cash', categoryId: 15, note: 'Headphones' });
     expect(listWishes(db).find((w) => w.id === id)?.boughtTxnId).toBe(txnId);
+  });
+  it('marking the same item bought twice records one purchase', () => {
+    const db = createDb(':memory:');
+    const id = createWish(db, { name: 'Shoes', priceCents: 9000, priority: 2, targetDate: null, plannedMonth: null, url: null, note: null });
+    const first = markBought(db, id, { date: '2026-12-06', account: 'bank', categoryId: 15 });
+    const second = markBought(db, id, { date: '2026-12-06', account: 'bank', categoryId: 15 });
+    expect(second).toBe(first);
+    expect(listTxns(db).filter((t) => t.note === 'Shoes')).toHaveLength(1);
   });
 });
