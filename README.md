@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Expense Tracker
 
-## Getting Started
+A personal expense tracker that runs only on your machine: expenses (including bills shared with your brother), income, Bank/Cash balances, recurring bills, a wishlist, and a balance projection.
 
-First, run the development server:
+## Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**First time:** go to **Settings** and enter today's bank and cash balances, then add rent, bills and salary under **Recurring**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Your data
 
-## Learn More
+Everything is stored in one SQLite file: `data/expenses.db` (created on first run, not committed to git).
 
-To learn more about Next.js, take a look at the following resources:
+- **Back up:** copy `data/expenses.db` somewhere safe (stop the app first, or also copy the `-wal`/`-shm` files next to it).
+- **Restore:** put the file back in `data/`.
+- **Export:** Settings → Download CSV.
+- Use a different database file: `EXPENSES_DB=/path/to/file.db npm run dev`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How the numbers work
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Shared bills:** every expense has a total, who paid (me / brother / split) and my share. *My spending* is always my share; the difference between what I paid and my share goes on the **brother tab**. "Brother payback" entries settle it.
+- **Balance** = opening balances (Settings) + everything dated **after** the start date. Older entries are history: they show in monthly views and averages but don't move your balance.
+- **Projection** starts from your cash (Bank + Cash), adds recurring income, subtracts recurring bills (what you actually pay), and subtracts your average variable spending over the last 3 full months.
 
-## Deploy on Vercel
+## Development
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test          # unit tests for all the money logic
+npm run build     # production build / type check
+npm run db:generate  # after editing src/lib/db/schema.ts
+```

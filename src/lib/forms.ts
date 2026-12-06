@@ -1,6 +1,6 @@
 import { parseMoney } from '@/lib/money';
 import { defaultMyShare, validateShare } from '@/lib/domain/shared';
-import type { Account, CostType, PaidBy, SettlementDir, Txn, TxnKind } from '@/lib/domain/types';
+import type { Account, CostType, PaidBy, RecurringRule, SettlementDir, Txn, TxnKind } from '@/lib/domain/types';
 
 export type FieldErrors = Record<string, string>;
 export type NewTxn = Omit<Txn, 'id'>;
@@ -59,4 +59,31 @@ export function parseTxnForm(fd: FormData): { txn?: NewTxn; errors: FieldErrors 
   }
 
   return Object.keys(errors).length ? { errors } : { txn, errors };
+}
+
+export type NewRuleInput = Omit<RecurringRule, 'id' | 'lastGeneratedDate'>;
+
+/** Recurring rule form = expense/income fields (no date) + name, day of month and start date. */
+export function parseRuleForm(fd: FormData): { rule?: NewRuleInput; errors: FieldErrors } {
+  const kind = str(fd, 'kind');
+  const startDate = str(fd, 'startDate');
+  const withDate = new FormData();
+  fd.forEach((v, k) => withDate.set(k, v));
+  withDate.set('date', startDate);
+  const { txn, errors } = parseTxnForm(withDate);
+  if (errors.date) { errors.startDate = 'Pick a start date'; delete errors.date; }
+  if (kind !== 'expense' && kind !== 'income') errors.kind = 'Only expenses and income can repeat';
+  const day = Number(str(fd, 'dayOfMonth'));
+  if (!Number.isInteger(day) || day < 1 || day > 31) errors.dayOfMonth = 'Day must be 1–31';
+  const name = str(fd, 'name') || (kind === 'income' ? txn?.source ?? '' : '');
+  if (!name) errors.name = 'Give it a name';
+  if (Object.keys(errors).length || !txn) return { errors };
+  return {
+    errors,
+    rule: {
+      kind: kind as 'expense' | 'income', name, amountCents: txn.amountCents, account: txn.account,
+      categoryId: txn.categoryId, costType: txn.costType, paidBy: txn.paidBy, myShareCents: txn.myShareCents,
+      source: txn.source, dayOfMonth: day, startDate, active: true,
+    },
+  };
 }

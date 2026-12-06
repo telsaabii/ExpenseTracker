@@ -32,3 +32,20 @@ describe('parseTxnForm', () => {
       .toMatchObject({ kind: 'settlement', settlementDir: 'brother_paid_me', amountCents: 6000 });
   });
 });
+
+import { parseRuleForm } from '@/lib/forms';
+
+describe('parseRuleForm', () => {
+  it('builds a shared rent rule from the transaction fields plus day and start date', () => {
+    const r = parseRuleForm(fd({ kind: 'expense', name: 'Rent', amount: '1200', account: 'bank', categoryId: '1', costType: 'fixed', shared: 'on', paidBy: 'me', myShare: '600', dayOfMonth: '31', startDate: '2026-12-01' }));
+    expect(r.errors).toEqual({});
+    expect(r.rule).toMatchObject({ kind: 'expense', name: 'Rent', amountCents: 120000, paidBy: 'me', myShareCents: 60000, dayOfMonth: 31, startDate: '2026-12-01', active: true });
+  });
+  it('rejects an out-of-range day and non-income/expense kinds', () => {
+    expect(parseRuleForm(fd({ kind: 'income', name: 'Salary', amount: '3000', account: 'bank', source: 'Salary', dayOfMonth: '32', startDate: '2026-12-01' })).errors.dayOfMonth).toBeTruthy();
+    expect(parseRuleForm(fd({ kind: 'transfer', name: 'x', amount: '1', account: 'bank', dayOfMonth: '1', startDate: '2026-12-01' })).errors.kind).toBeTruthy();
+  });
+  it('names income rules after their source when no name is given', () => {
+    expect(parseRuleForm(fd({ kind: 'income', amount: '3000', account: 'bank', source: 'Salary', dayOfMonth: '25', startDate: '2026-12-01' })).rule?.name).toBe('Salary');
+  });
+});
