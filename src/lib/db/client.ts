@@ -9,7 +9,7 @@ import { seed } from './seed';
 export type AppDb = BetterSQLite3Database<typeof schema>;
 
 const MIGRATIONS = path.join(process.cwd(), 'drizzle');
-const DB_FILE = path.join(process.cwd(), 'data', 'expenses.db');
+const DB_FILE = process.env.EXPENSES_DB ?? path.join(process.cwd(), 'data', 'expenses.db');
 
 export function createDb(file: string): AppDb {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
