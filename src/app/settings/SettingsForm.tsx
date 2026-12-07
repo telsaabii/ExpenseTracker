@@ -20,7 +20,7 @@ export function SettingsForm({ s }: { s: Settings }) {
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {field('startDate', 'Start date', s.startDate, { type: 'date' })}
-      <p className="-mt-2 text-xs text-stone-500">Balances below are what you had at the end of this day. Only entries after it change your balance; earlier entries count as history (they still feed averages and monthly views).</p>
+      <p className="-mt-2 text-xs text-stone-500">Balances below are what you had at the start of this day. Entries on or after it change your balance; earlier entries count as history (they still feed averages and monthly views).</p>
       <div className="grid grid-cols-2 gap-3">
         {field('bankOpening', 'Bank balance', centsToInput(s.bankOpeningCents), { inputMode: 'decimal' })}
         {field('cashOpening', 'Cash in wallet', centsToInput(s.cashOpeningCents), { inputMode: 'decimal' })}

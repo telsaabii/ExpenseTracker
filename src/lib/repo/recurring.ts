@@ -3,6 +3,7 @@ import type { AppDb } from '@/lib/db/client';
 import { recurringRules, settings, transactions } from '@/lib/db/schema';
 import type { RecurringRule } from '@/lib/domain/types';
 import { dueDates, ruleToTxn } from '@/lib/domain/recurring';
+import { prevDay } from '@/lib/dates';
 
 export type NewRule = Omit<RecurringRule, 'id'> & { id?: number };
 
@@ -40,7 +41,8 @@ export function generateDue(db: AppDb, today: string): number {
     let inserted = 0;
     for (const rule of tx.select().from(recurringRules).where(eq(recurringRules.active, true)).all()) {
       const last = rule.lastGeneratedDate ?? '';
-      const after = last > s.startDate ? last : s.startDate;
+      const beforeStart = prevDay(s.startDate); // entries on the start date itself count
+      const after = last > beforeStart ? last : beforeStart;
       for (const d of dueDates(rule, after, today)) {
         const res = tx.insert(transactions).values(ruleToTxn(rule, d)).onConflictDoNothing().run();
         inserted += res.changes;

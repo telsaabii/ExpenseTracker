@@ -46,3 +46,10 @@ export function monthLabel(month: string): string {
   const [y, m] = split(month);
   return new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
 }
+
+/** The calendar day before `date` (YYYY-MM-DD). */
+export function prevDay(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const p = new Date(y, m - 1, d - 1);
+  return `${p.getFullYear()}-${pad(p.getMonth() + 1)}-${pad(p.getDate())}`;
+}

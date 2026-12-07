@@ -91,7 +91,7 @@ async function Transactions({ searchParams }: { searchParams: SP }) {
                 </thead>
                 <tbody>
                   {txns.map((t) => (
-                    <Row key={t.id} t={t} cats={cats} historical={t.date <= settings.startDate} />
+                    <Row key={t.id} t={t} cats={cats} historical={t.date < settings.startDate} />
                   ))}
                 </tbody>
               </table>

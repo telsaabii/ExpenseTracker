@@ -20,6 +20,10 @@ describe('computeBalances', () => {
       bankCents: 38000, cashCents: 7000, cashTotalCents: 45000, tabCents: 0, netCents: 45000,
     });
   });
+  it('counts entries dated on the start date itself (balances are as of the start of that day)', () => {
+    const txns = [txn({ kind: 'expense', date: '2026-12-01', amountCents: 7000, account: 'cash', paidBy: 'me', myShareCents: 7000 })];
+    expect(computeBalances(settings, txns).cashCents).toBe(-2000);
+  });
   it('counts income and i_paid_brother settlements, starting from the opening tab', () => {
     const s = { ...settings, tabOpeningCents: -3000 };
     const txns = [

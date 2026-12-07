@@ -25,7 +25,7 @@ Everything is stored in one SQLite file: `data/expenses.db` (created on first ru
 ## How the numbers work
 
 - **Shared bills:** every expense has a total, who paid (me / brother / split) and my share. *My spending* is always my share; the difference between what I paid and my share goes on the **brother tab**. "Brother payback" entries settle it.
-- **Balance** = opening balances (Settings) + everything dated **after** the start date. Older entries are history: they show in monthly views and averages but don't move your balance.
+- **Balance** = opening balances (Settings, as of the start of the start date) + everything dated **on or after** the start date. Older entries are history: they show in monthly views and averages but don't move your balance.
 - **Projection** starts from your cash (Bank + Cash), adds recurring income, subtracts recurring bills (what you actually pay), and subtracts your average variable spending over the last 3 full months.
 
 ## Development

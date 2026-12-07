@@ -89,9 +89,9 @@ The dashboard shows "Brother owes you X" or "You owe brother X".
 ### Starting point and history *(builder's call)*
 
 - Opening balances have an **"as of" date**, called the start date.
-- An account's balance = its opening balance + all cash movements dated **after** the start date.
-- Entries dated **on or before** the start date may be added as *history*. They count toward monthly views and the 3-month averages but **do not** change balances, so nothing is counted twice.
-- Recurring rules generate entries only for dates after the start date.
+- An account's balance = its opening balance (as of the **start** of the start date) + all cash movements dated **on or after** the start date. *(Changed 2026-12-07 at the owner's request: entries logged on the start date must subtract.)*
+- Entries dated **before** the start date may be added as *history*. They count toward monthly views and the 3-month averages but **do not** change balances, so nothing is counted twice.
+- Recurring rules generate entries only for dates on or after the start date.
 
 ### Which "balance" each number uses *(builder's call)*
 

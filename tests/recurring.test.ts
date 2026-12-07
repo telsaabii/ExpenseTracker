@@ -34,12 +34,12 @@ describe('generateDue', () => {
     const db = createDb(':memory:');
     db.update(settings).set({ startDate: '2026-10-01' }).where(eq(settings.id, 1)).run();
     createRule(db, { ...base, dayOfMonth: 1, startDate: '2026-10-01' });
-    expect(generateDue(db, '2026-12-06')).toBe(2);
-    expect(listTxns(db).map((t) => t.date)).toEqual(['2026-12-01', '2026-11-01']);
+    expect(generateDue(db, '2026-12-06')).toBe(3);
+    expect(listTxns(db).map((t) => t.date)).toEqual(['2026-12-01', '2026-11-01', '2026-10-01']);
     expect(generateDue(db, '2026-12-06')).toBe(0);
     const dec = listTxns(db).find((t) => t.date === '2026-12-01')!;
     deleteTxn(db, dec.id);
     expect(generateDue(db, '2026-12-06')).toBe(0);
-    expect(listTxns(db)).toHaveLength(1);
+    expect(listTxns(db)).toHaveLength(2);
   });
 });

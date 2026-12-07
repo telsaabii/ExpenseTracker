@@ -5,12 +5,12 @@ export interface Balances {
   bankCents: number; cashCents: number; cashTotalCents: number; tabCents: number; netCents: number;
 }
 
-/** Balances from openings plus every movement dated after settings.startDate (earlier entries are history). */
+/** Balances from openings (as of the start of settings.startDate) plus every movement dated on or after it. Earlier entries are history. */
 export function computeBalances(s: Settings, txns: Txn[]): Balances {
   const acct = { bank: s.bankOpeningCents, cash: s.cashOpeningCents };
   let tab = s.tabOpeningCents;
   for (const t of txns) {
-    if (t.date <= s.startDate) continue;
+    if (t.date < s.startDate) continue;
     switch (t.kind) {
       case 'expense': {
         const e = expenseOf(t);
