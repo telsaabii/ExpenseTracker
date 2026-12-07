@@ -3,7 +3,7 @@ import { loadDb } from '@/lib/server';
 import { snapshot } from '@/lib/snapshot';
 import { listWishes } from '@/lib/repo/wishlist';
 import { listCategories } from '@/lib/repo/categories';
-import { wishlistStats } from '@/lib/domain/wishlist';
+import { paidCents, wishlistStats } from '@/lib/domain/wishlist';
 import { addMonths, monthLabel, monthOf } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import type { Category, WishItem } from '@/lib/domain/types';
@@ -44,7 +44,7 @@ async function Wishlist() {
             <details className="rounded-xl border border-stone-200 bg-white p-4">
               <summary className="cursor-pointer text-sm font-medium text-stone-600">Bought ({bought.length})</summary>
               <ul className="mt-2 space-y-1 text-sm">
-                {bought.map((w) => <li key={w.id} className="flex justify-between"><span>{w.name}</span><span>{formatMoney(w.priceCents)}</span></li>)}
+                {bought.map((w) => <li key={w.id} className="flex justify-between"><span>{w.name}</span><span>{formatMoney(paidCents(w, snap.txns))}</span></li>)}
               </ul>
             </details>
           )}

@@ -43,3 +43,22 @@ describe('markBought', () => {
     expect(listTxns(db).filter((t) => t.note === 'Shoes')).toHaveLength(1);
   });
 });
+
+import { paidCents } from '@/lib/domain/wishlist';
+import { updateTxn } from '@/lib/repo/transactions';
+
+describe('paidCents', () => {
+  it('shows what was actually paid after the purchase entry is edited', () => {
+    const db = createDb(':memory:');
+    const id = createWish(db, { name: 'Jacket', priceCents: 12000, priority: 2, targetDate: null, plannedMonth: null, url: null, note: null });
+    const txnId = markBought(db, id, { date: '2026-12-07', account: 'bank', categoryId: 15 });
+    const t = getTxn(db, txnId)!;
+    const { id: _id, ...rest } = t;
+    updateTxn(db, txnId, { ...rest, amountCents: 9500 });
+    const w = listWishes(db).find((x) => x.id === id)!;
+    expect(paidCents(w, listTxns(db))).toBe(9500);
+  });
+  it('falls back to the wishlist price when no purchase entry exists', () => {
+    expect(paidCents(item({ priceCents: 4000, boughtTxnId: 999 }), [])).toBe(4000);
+  });
+});

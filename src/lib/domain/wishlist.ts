@@ -1,4 +1,4 @@
-import type { WishItem } from './types';
+import type { Txn, WishItem } from './types';
 import { monthOf, monthsBetween } from '@/lib/dates';
 
 export interface WishStats {
@@ -19,4 +19,9 @@ export function wishlistStats(
     ? Math.ceil(Math.max(0, shortfall) / Math.max(1, monthsBetween(monthOf(ctx.today), monthOf(item.targetDate))))
     : null;
   return { afterBuyCents: ctx.cashCents - item.priceCents, affordableNow, monthsToAfford, perMonthForTargetCents };
+}
+
+/** What was actually paid for a bought item: its purchase entry's amount (which may have been edited), else the wishlist price. */
+export function paidCents(item: WishItem, txns: Txn[]): number {
+  return txns.find((t) => t.id === item.boughtTxnId)?.amountCents ?? item.priceCents;
 }
