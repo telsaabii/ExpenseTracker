@@ -1,6 +1,6 @@
 # Expense Tracker
 
-A personal expense tracker that runs only on your machine: expenses (including bills shared with your brother), income, Bank/Cash balances, recurring bills, a wishlist, and a balance projection.
+A personal expense tracker that runs only on your machine: expenses, income, Bank/Cash balances, recurring bills (monthly or every few months), a wishlist, and a balance projection.
 
 ## Run it
 
@@ -24,9 +24,9 @@ Everything is stored in one SQLite file: `data/expenses.db` (created on first ru
 
 ## How the numbers work
 
-- **Shared bills:** every expense has a total, who paid (me / brother / split) and my share. *My spending* is always my share; the difference between what I paid and my share goes on the **brother tab**. "Brother payback" entries settle it.
+- **Bills every few months** (e.g. rent every 3 months): the projection subtracts the full amount in the months it's due; the Recurring page and the dashboard's *Set aside* card spread it per month so you know how much to put aside.
 - **Balance** = opening balances (Settings, as of the start of the start date) + everything dated **on or after** the start date. Older entries are history: they show in monthly views and averages but don't move your balance.
-- **Projection** starts from your cash (Bank + Cash), adds recurring income, subtracts recurring bills (what you actually pay), and subtracts your average variable spending over the last 3 full months.
+- **Projection** starts from your cash (Bank + Cash), adds recurring income, subtracts recurring bills in the months they're due, and subtracts your average variable spending over the last 3 full months.
 
 ## Development
 
