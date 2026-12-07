@@ -29,7 +29,7 @@ async function Projection({ searchParams }: { searchParams: SP }) {
   const planned = wishes.filter((w) => included.has(w.id)).map((w) => ({ priceCents: w.priceCents, plannedMonth: w.plannedMonth ?? nextMonth }));
 
   const points = project({
-    today, months, cashStartCents: snap.balances.cashTotalCents, tabCents: snap.balances.tabCents,
+    today, months, cashStartCents: snap.balances.cashTotalCents,
     rules: listRules(db), txns: snap.trendTxns, plannedWishes: planned,
   });
   const end = points[points.length - 1];
@@ -74,10 +74,9 @@ async function Projection({ searchParams }: { searchParams: SP }) {
         </Card>
         <div className="space-y-6">
           <Card title="Balance over time">
-            <ProjectionChart points={points} showWishlist={hasWish} showTab={snap.balances.tabCents !== 0} />
+            <ProjectionChart points={points} showWishlist={hasWish} />
             <p className="mt-2 text-xs text-stone-500">
-              Starts from your cash (bank + cash). Fixed = your recurring rules; variable = your average hand-logged variable spending over the last 3 full months.
-              {snap.balances.tabCents !== 0 && ' The dashed line shows where you’d be if the brother tab were settled.'}
+              Starts from your cash (bank + cash). Fixed = your recurring bills on the months they&apos;re actually due (a bill paid every 3 months shows up every 3rd month); variable = your average hand-logged variable spending over the last 3 full months.
             </p>
           </Card>
           <Card title="Month by month">

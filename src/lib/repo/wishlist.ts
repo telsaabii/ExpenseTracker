@@ -29,7 +29,7 @@ export function markBought(db: AppDb, id: number, p: { date: string; account: Ac
     if (w.boughtTxnId) return w.boughtTxnId;
     const txnId = tx.insert(transactions).values({
       kind: 'expense', date: p.date, amountCents: w.priceCents, account: p.account, categoryId: p.categoryId,
-      costType: 'variable', paidBy: 'me', myShareCents: w.priceCents, note: w.name,
+      costType: 'variable', note: w.name,
     }).returning({ id: transactions.id }).get().id;
     tx.update(wishlist).set({ boughtTxnId: txnId, plannedMonth: null }).where(eq(wishlist.id, id)).run();
     return txnId;

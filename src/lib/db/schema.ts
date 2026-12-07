@@ -1,5 +1,5 @@
 import { sqliteTable, integer, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { Account, CostType, PaidBy, SettlementDir, TxnKind } from '@/lib/domain/types';
+import type { Account, CostType, TxnKind } from '@/lib/domain/types';
 
 export const categories = sqliteTable('categories', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -17,10 +17,9 @@ export const recurringRules = sqliteTable('recurring_rules', {
   account: text('account').$type<Account>().notNull(),
   categoryId: integer('category_id').references(() => categories.id),
   costType: text('cost_type').$type<CostType>(),
-  paidBy: text('paid_by').$type<PaidBy>(),
-  myShareCents: integer('my_share_cents'),
   source: text('source'),
   dayOfMonth: integer('day_of_month').notNull(),
+  intervalMonths: integer('interval_months').notNull().default(1),
   startDate: text('start_date').notNull(),
   active: integer('active', { mode: 'boolean' }).notNull().default(true),
   lastGeneratedDate: text('last_generated_date'),
@@ -35,10 +34,7 @@ export const transactions = sqliteTable('transactions', {
   toAccount: text('to_account').$type<Account>(),
   categoryId: integer('category_id').references(() => categories.id),
   costType: text('cost_type').$type<CostType>(),
-  paidBy: text('paid_by').$type<PaidBy>(),
-  myShareCents: integer('my_share_cents'),
   source: text('source'),
-  settlementDir: text('settlement_dir').$type<SettlementDir>(),
   recurringRuleId: integer('recurring_rule_id').references(() => recurringRules.id, { onDelete: 'set null' }),
   note: text('note'),
 }, (t) => [uniqueIndex('txn_rule_date').on(t.recurringRuleId, t.date)]);
@@ -48,7 +44,6 @@ export const settings = sqliteTable('settings', {
   startDate: text('start_date').notNull(),
   bankOpeningCents: integer('bank_opening_cents').notNull().default(0),
   cashOpeningCents: integer('cash_opening_cents').notNull().default(0),
-  tabOpeningCents: integer('tab_opening_cents').notNull().default(0),
   currency: text('currency').notNull().default('USD'),
   emergencyBufferCents: integer('emergency_buffer_cents').notNull().default(0),
   projectionMonths: integer('projection_months').notNull().default(6),

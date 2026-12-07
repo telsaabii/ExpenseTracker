@@ -7,6 +7,7 @@ import { listRules } from '@/lib/repo/recurring';
 import { listWishes } from '@/lib/repo/wishlist';
 import { monthSummary } from '@/lib/domain/months';
 import { project } from '@/lib/domain/projection';
+import { setAsideStatus } from '@/lib/domain/recurring';
 import { addMonths, monthLabel, monthOf } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { Card, Loading, Money, PageTitle, Stat } from '@/components/ui';
@@ -16,21 +17,22 @@ export default function DashboardPage() {
   return <Suspense fallback={<Loading />}><Dashboard /></Suspense>;
 }
 
+const shortDate = (d: string) => new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8))).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
 async function Dashboard() {
   const { db, today } = await loadDb();
   const snap = snapshot(db, today);
   const { balances: b, settings } = snap;
   const cats = listCategories(db);
+  const rules = listRules(db);
   const thisMonth = monthOf(today);
   const cur = monthSummary(snap.txns, thisMonth, cats);
   const prev = monthSummary(snap.txns, addMonths(thisMonth, -1), cats);
   const runway = snap.avgSpendingCents > 0 ? b.cashTotalCents / snap.avgSpendingCents : null;
   const planned = listWishes(db).filter((w) => !w.boughtTxnId && w.plannedMonth).map((w) => ({ priceCents: w.priceCents, plannedMonth: w.plannedMonth! }));
-  const points = project({ today, months: 6, cashStartCents: b.cashTotalCents, tabCents: b.tabCents, rules: listRules(db), txns: snap.trendTxns, plannedWishes: planned });
+  const points = project({ today, months: 6, cashStartCents: b.cashTotalCents, rules, txns: snap.trendTxns, plannedWishes: planned });
   const isNew = snap.txns.length === 0 && settings.bankOpeningCents === 0 && settings.cashOpeningCents === 0;
-
-  const tab = Math.abs(b.tabCents);
-  const dir = b.tabCents > 0 ? 'brother_paid_me' : 'i_paid_brother';
+  const saving = rules.filter((r) => r.active && r.kind === 'expense' && r.intervalMonths > 1).map((r) => ({ r, s: setAsideStatus(r, today) }));
 
   return (
     <>
@@ -42,20 +44,33 @@ async function Dashboard() {
         </Card>
       )}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Bank" cents={b.bankCents} />
         <Stat label="Cash" cents={b.cashCents} />
-        <Stat label="Total cash" cents={b.cashTotalCents} tone="auto" hint={runway != null ? `≈ ${runway.toFixed(1)} months of spending` : undefined} />
-        <Stat label="Net position" cents={b.netCents} hint="Cash + brother tab" />
+        <Stat label="Total" cents={b.cashTotalCents} tone="auto" hint={runway != null ? `≈ ${runway.toFixed(1)} months of spending` : undefined} />
       </div>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-3">
-        <Card title="Brother tab">
-          {b.tabCents === 0 ? <p className="text-lg font-medium text-stone-600">All square 🤝</p> : (
-            <>
-              <p className="text-lg font-semibold">{b.tabCents > 0 ? `Brother owes you ${formatMoney(tab)}` : `You owe your brother ${formatMoney(tab)}`}</p>
-              <Link href={`/transactions?kind=settlement&amount=${tab}&dir=${dir}`} className="btn-ghost mt-3">Settle up</Link>
-            </>
+        <Card title="Set aside for upcoming bills">
+          {saving.length === 0 ? (
+            <p className="text-sm text-stone-500">Bills you pay every few months (set under <Link href="/recurring" className="underline">Recurring</Link>) show here with how much to put aside each month.</p>
+          ) : (
+            <ul className="space-y-3">
+              {saving.map(({ r, s }) => (
+                <li key={r.id}>
+                  <div className="flex justify-between text-sm">
+                    <span className="font-medium">{r.name}</span>
+                    <span>{formatMoney(s.targetCents)} on {shortDate(s.dueDate)}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-stone-100">
+                    <div className="h-1.5 rounded-full bg-emerald-500" style={{ width: `${Math.round((s.byEndOfThisMonthCents / s.targetCents) * 100)}%` }} />
+                  </div>
+                  <div className="mt-1 text-xs text-stone-500">
+                    Put aside {formatMoney(s.perMonthCents)}/month · have {formatMoney(s.byEndOfThisMonthCents)} ready by the end of {monthLabel(thisMonth)}
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </Card>
         <Card title={monthLabel(thisMonth)} className="lg:col-span-2">
@@ -64,7 +79,7 @@ async function Dashboard() {
               <tr><th /><th className="text-right">This month</th><th className="text-right">Last month</th></tr>
             </thead>
             <tbody>
-              {([['Income', 'incomeCents'], ['My spending', 'spendingCents'], ['Fixed', 'fixedCents'], ['Variable', 'variableCents'], ['Net', 'netCents']] as const).map(([label, k]) => (
+              {([['Income', 'incomeCents'], ['Spending', 'spendingCents'], ['Fixed', 'fixedCents'], ['Variable', 'variableCents'], ['Net', 'netCents']] as const).map(([label, k]) => (
                 <tr key={k} className="border-t border-stone-100">
                   <td className="py-1.5">{label}</td>
                   <td className="text-right"><Money cents={cur[k]} signed={k === 'netCents'} /></td>
@@ -80,7 +95,7 @@ async function Dashboard() {
       </div>
 
       <Card title={<span className="flex justify-between"><span>Next 6 months</span><Link href="/projection" className="font-normal text-emerald-700 hover:underline">Explore →</Link></span>}>
-        <ProjectionChart points={points} showWishlist={planned.length > 0} showTab={b.tabCents !== 0} height={240} />
+        <ProjectionChart points={points} showWishlist={planned.length > 0} height={240} />
       </Card>
     </>
   );

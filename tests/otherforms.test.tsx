@@ -27,7 +27,7 @@ describe('forms keep user input after a validation error', () => {
     });
   });
   it('SettingsForm keeps the edited bank balance', async () => {
-    const s = { startDate: '2026-12-05', bankOpeningCents: 0, cashOpeningCents: 0, tabOpeningCents: 0, currency: 'USD', emergencyBufferCents: 0, projectionMonths: 6 };
+    const s = { startDate: '2026-12-05', bankOpeningCents: 0, cashOpeningCents: 0, currency: 'USD', emergencyBufferCents: 0, projectionMonths: 6 };
     const { container: c } = render(<SettingsForm s={s} />);
     fireEvent.change($<HTMLInputElement>(c, '#bankOpening'), { target: { value: '2500' } });
     fireEvent.change($<HTMLInputElement>(c, '#currency'), { target: { value: 'U1' } });

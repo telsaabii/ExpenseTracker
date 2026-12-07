@@ -31,7 +31,7 @@ describe('markBought', () => {
     const id = createWish(db, { name: 'Headphones', priceCents: 25000, priority: 1, targetDate: null, plannedMonth: null, url: null, note: null });
     const txnId = markBought(db, id, { date: '2026-12-06', account: 'cash', categoryId: 15 });
     const t = getTxn(db, txnId)!;
-    expect(t).toMatchObject({ kind: 'expense', amountCents: 25000, paidBy: 'me', myShareCents: 25000, account: 'cash', categoryId: 15, note: 'Headphones' });
+    expect(t).toMatchObject({ kind: 'expense', amountCents: 25000, account: 'cash', categoryId: 15, note: 'Headphones' });
     expect(listWishes(db).find((w) => w.id === id)?.boughtTxnId).toBe(txnId);
   });
   it('marking the same item bought twice records one purchase', () => {

@@ -4,7 +4,7 @@ import type { Category } from '@/lib/domain/types';
 import { txn } from './helpers';
 
 const v = (date: string, cents: number, recurringRuleId: number | null = null) =>
-  txn({ kind: 'expense', date, amountCents: cents, costType: 'variable', paidBy: 'me', myShareCents: cents, recurringRuleId });
+  txn({ kind: 'expense', date, amountCents: cents, costType: 'variable', recurringRuleId });
 
 describe('avgVariableCents', () => {
   it('averages non-recurring variable spending over the last 3 complete months', () => {
@@ -23,7 +23,7 @@ describe('savingsRateCents / avgMonthlySpendingCents', () => {
   it('averages income minus my spending', () => {
     const txns = [
       txn({ kind: 'income', date: '2026-11-25', amountCents: 300000 }),
-      txn({ kind: 'expense', date: '2026-11-01', amountCents: 120000, paidBy: 'me', myShareCents: 60000, costType: 'fixed' }),
+      txn({ kind: 'expense', date: '2026-11-01', amountCents: 60000, costType: 'fixed' }),
     ];
     expect(avgMonthlySpendingCents(txns, '2026-12-06')).toBe(60000);
     expect(savingsRateCents(txns, '2026-12-06')).toBe(240000);
@@ -32,14 +32,14 @@ describe('savingsRateCents / avgMonthlySpendingCents', () => {
 });
 
 describe('monthSummary', () => {
-  it('uses my share for spending and flags categories over budget', () => {
+  it('totals spending by type and flags categories over budget', () => {
     const cats: Category[] = [
       { id: 1, name: 'Rent', defaultCostType: 'fixed', monthlyBudgetCents: null, sortOrder: 0 },
       { id: 2, name: 'Groceries', defaultCostType: 'variable', monthlyBudgetCents: 4000, sortOrder: 1 },
     ];
     const txns = [
-      txn({ kind: 'expense', date: '2026-12-01', amountCents: 120000, paidBy: 'me', myShareCents: 60000, costType: 'fixed', categoryId: 1 }),
-      txn({ kind: 'expense', date: '2026-12-03', amountCents: 5000, paidBy: 'me', myShareCents: 5000, costType: 'variable', categoryId: 2 }),
+      txn({ kind: 'expense', date: '2026-12-01', amountCents: 60000, costType: 'fixed', categoryId: 1 }),
+      txn({ kind: 'expense', date: '2026-12-03', amountCents: 5000, costType: 'variable', categoryId: 2 }),
       txn({ kind: 'income', date: '2026-12-05', amountCents: 300000 }),
       txn({ kind: 'transfer', date: '2026-12-05', amountCents: 2000, toAccount: 'cash' }),
       txn({ kind: 'income', date: '2026-11-05', amountCents: 1 }),

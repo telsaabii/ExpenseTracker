@@ -5,14 +5,13 @@ import { formatMoney } from '@/lib/money';
 
 const short = (m: string) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1, 1).toLocaleString('en-US', { month: 'short', year: '2-digit' });
 
-export function ProjectionChart({ points, showWishlist, showTab, height = 320 }: {
-  points: ProjectionPoint[]; showWishlist: boolean; showTab: boolean; height?: number;
+export function ProjectionChart({ points, showWishlist, height = 320 }: {
+  points: ProjectionPoint[]; showWishlist: boolean; height?: number;
 }) {
   const data = points.map((p) => ({
     month: short(p.month),
     balance: p.balanceCents / 100,
     withWishlist: p.balanceWithWishlistCents / 100,
-    ifSettled: p.netIfSettledCents / 100,
   }));
   const money = (v: number) => formatMoney(Math.round(v * 100));
   return (
@@ -27,7 +26,6 @@ export function ProjectionChart({ points, showWishlist, showTab, height = 320 }:
           <ReferenceLine y={0} stroke="#dc2626" strokeOpacity={0.4} />
           <Line type="monotone" dataKey="balance" name="Projected balance" stroke="#047857" strokeWidth={2.5} dot={false} />
           {showWishlist && <Line type="monotone" dataKey="withWishlist" name="With wishlist" stroke="#b45309" strokeWidth={2.5} dot={false} />}
-          {showTab && <Line type="monotone" dataKey="ifSettled" name="If brother tab settled" stroke="#57534e" strokeDasharray="5 4" strokeWidth={1.5} dot={false} />}
         </LineChart>
       </ResponsiveContainer>
     </div>

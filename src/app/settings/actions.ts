@@ -9,7 +9,7 @@ import type { CostType } from '@/lib/domain/types';
 
 export type SettingsState = { errors: FieldErrors; savedAt?: number };
 
-/** Signed money field (the opening tab may be negative: "I owe my brother"). */
+/** Signed money field (an opening balance may be negative, e.g. an overdraft). */
 function signedMoney(raw: string, key: string, errors: FieldErrors): number {
   const s = raw.trim();
   const neg = s.startsWith('-');
@@ -25,7 +25,6 @@ export async function saveSettingsAction(_prev: SettingsState, fd: FormData): Pr
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) errors.startDate = 'Pick a date';
   const bankOpeningCents = signedMoney(get('bankOpening'), 'bankOpening', errors);
   const cashOpeningCents = signedMoney(get('cashOpening'), 'cashOpening', errors);
-  const tabOpeningCents = signedMoney(get('tabOpening'), 'tabOpening', errors);
   const emergencyBufferCents = signedMoney(get('emergencyBuffer'), 'emergencyBuffer', errors);
   if (emergencyBufferCents < 0) errors.emergencyBuffer = 'Buffer cannot be negative';
   const projectionMonths = Number(get('projectionMonths'));
@@ -33,7 +32,7 @@ export async function saveSettingsAction(_prev: SettingsState, fd: FormData): Pr
   const currency = get('currency').trim().toUpperCase() || 'USD';
   if (!/^[A-Z]{3}$/.test(currency)) errors.currency = 'Use a 3-letter code like USD';
   if (Object.keys(errors).length) return { errors };
-  updateSettings(getDb(), { startDate, bankOpeningCents, cashOpeningCents, tabOpeningCents, emergencyBufferCents, projectionMonths, currency });
+  updateSettings(getDb(), { startDate, bankOpeningCents, cashOpeningCents, emergencyBufferCents, projectionMonths, currency });
   revalidatePath('/', 'layout');
   return { errors: {}, savedAt: Date.now() };
 }

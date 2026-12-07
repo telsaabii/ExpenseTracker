@@ -5,7 +5,6 @@ let nextId = 1;
 export function txn(p: Partial<Txn> & Pick<Txn, 'kind' | 'date' | 'amountCents'>): Txn {
   return {
     id: nextId++, account: 'bank', toAccount: null, categoryId: null, costType: null,
-    paidBy: null, myShareCents: null, source: null, settlementDir: null,
-    recurringRuleId: null, note: null, ...p,
+    source: null, recurringRuleId: null, note: null, ...p,
   };
 }

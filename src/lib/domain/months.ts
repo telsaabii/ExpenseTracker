@@ -1,5 +1,4 @@
 import type { Category, Txn } from './types';
-import { expenseOf } from './shared';
 import { completeMonthsBefore, monthOf } from '@/lib/dates';
 
 export interface CategoryLine { categoryId: number; name: string; spentCents: number; budgetCents: number | null; over: boolean; }
@@ -8,9 +7,9 @@ export interface MonthSummary {
   byCategory: CategoryLine[];
 }
 
-const mySpending = (t: Txn) => expenseOf(t).mySpendingCents;
+const mySpending = (t: Txn) => t.amountCents;
 
-/** Totals for one month. Spending is always my share; transfers and settlements are excluded. History counts. */
+/** Totals for one month. Transfers are excluded. History counts. */
 export function monthSummary(txns: Txn[], month: string, cats: Category[]): MonthSummary {
   let incomeCents = 0, fixedCents = 0, variableCents = 0;
   const spent = new Map<number, number>();

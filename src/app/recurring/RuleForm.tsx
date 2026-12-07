@@ -5,8 +5,7 @@ import { saveRuleAction, type RuleFormState } from './actions';
 import { FieldError } from '@/components/ui';
 import { useSubmit } from '@/components/useSubmit';
 import type { Category, RecurringRule } from '@/lib/domain/types';
-import { centsToInput, parseMoney } from '@/lib/money';
-import { defaultMyShare } from '@/lib/domain/shared';
+import { centsToInput } from '@/lib/money';
 
 export function RuleForm({ categories, today, initial }: { categories: Category[]; today: string; initial?: RecurringRule }) {
   const [state, action, pending] = useActionState<RuleFormState, FormData>(saveRuleAction, { errors: {} });
@@ -19,10 +18,8 @@ function Inner({ categories, today, initial, state, action, pending }: {
   const e = state.errors;
   const onSubmit = useSubmit(action);
   const [kind, setKind] = useState<'expense' | 'income'>(initial?.kind ?? 'expense');
-  const [amount, setAmount] = useState(initial ? centsToInput(initial.amountCents) : '');
   const [categoryId, setCategoryId] = useState(String(initial?.categoryId ?? ''));
   const [costType, setCostType] = useState(initial?.costType ?? 'fixed');
-  const [shared, setShared] = useState(initial ? initial.kind === 'expense' && (initial.paidBy !== 'me' || initial.myShareCents !== initial.amountCents) : false);
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {initial && <input type="hidden" name="id" value={initial.id} />}
@@ -40,14 +37,32 @@ function Inner({ categories, today, initial, state, action, pending }: {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="label" htmlFor="amount">{kind === 'expense' ? 'Total amount' : 'Amount'}</label>
-          <input id="amount" name="amount" className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(ev) => setAmount(ev.target.value)} />
+          <label className="label" htmlFor="amount">Amount each time</label>
+          <input id="amount" name="amount" className="input" inputMode="decimal" placeholder="0.00" defaultValue={initial ? centsToInput(initial.amountCents) : ''} />
           <FieldError msg={e.amount} />
         </div>
+        <div>
+          <label className="label" htmlFor="intervalMonths">Repeats</label>
+          <select id="intervalMonths" name="intervalMonths" className="input" defaultValue={String(initial?.intervalMonths ?? 1)}>
+            <option value="1">Every month</option>
+            <option value="2">Every 2 months</option>
+            <option value="3">Every 3 months</option>
+            <option value="6">Every 6 months</option>
+            <option value="12">Every year</option>
+          </select>
+          <FieldError msg={e.intervalMonths} />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label" htmlFor="dayOfMonth">Day of month</label>
           <input id="dayOfMonth" name="dayOfMonth" type="number" min={1} max={31} className="input" defaultValue={initial?.dayOfMonth ?? 1} />
           <FieldError msg={e.dayOfMonth} />
+        </div>
+        <div>
+          <label className="label" htmlFor="startDate">First payment</label>
+          <input id="startDate" name="startDate" type="date" className="input" defaultValue={initial?.startDate ?? today} />
+          <FieldError msg={e.startDate} />
         </div>
       </div>
       {kind === 'expense' ? (
@@ -69,25 +84,6 @@ function Inner({ categories, today, initial, state, action, pending }: {
               </select>
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="shared" checked={shared} onChange={(ev) => setShared(ev.target.checked)} /> Shared with my brother
-          </label>
-          {shared && (
-            <div className="grid grid-cols-2 gap-3 rounded-lg bg-amber-50 p-3">
-              <div>
-                <label className="label" htmlFor="paidBy">Who usually pays?</label>
-                <select id="paidBy" name="paidBy" className="input" defaultValue={initial?.paidBy ?? 'me'}>
-                  <option value="me">I pay it all</option><option value="brother">Brother pays it all</option><option value="split">We each pay our share</option>
-                </select>
-              </div>
-              <div>
-                <label className="label" htmlFor="myShare">My share</label>
-                <input id="myShare" name="myShare" className="input" inputMode="decimal" placeholder={centsToInput(defaultMyShare(parseMoney(amount) ?? 0, true))}
-                  defaultValue={initial?.myShareCents != null && shared ? centsToInput(initial.myShareCents) : ''} />
-                <FieldError msg={e.myShare} />
-              </div>
-            </div>
-          )}
         </>
       ) : (
         <div>
@@ -95,18 +91,11 @@ function Inner({ categories, today, initial, state, action, pending }: {
           <input id="source" name="source" className="input" placeholder="Salary" defaultValue={initial?.source ?? ''} />
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="label" htmlFor="account">Account</label>
-          <select id="account" name="account" className="input" defaultValue={initial?.account ?? 'bank'}>
-            <option value="bank">Bank</option><option value="cash">Cash</option>
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor="startDate">Starts</label>
-          <input id="startDate" name="startDate" type="date" className="input" defaultValue={initial?.startDate ?? today} />
-          <FieldError msg={e.startDate} />
-        </div>
+      <div>
+        <label className="label" htmlFor="account">Account</label>
+        <select id="account" name="account" className="input" defaultValue={initial?.account ?? 'bank'}>
+          <option value="bank">Bank</option><option value="cash">Cash</option>
+        </select>
       </div>
       <FieldError msg={e.form ?? e.kind} />
       <div className="flex items-center gap-3">

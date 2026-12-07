@@ -25,7 +25,6 @@ export function SettingsForm({ s }: { s: Settings }) {
         {field('bankOpening', 'Bank balance', centsToInput(s.bankOpeningCents), { inputMode: 'decimal' })}
         {field('cashOpening', 'Cash in wallet', centsToInput(s.cashOpeningCents), { inputMode: 'decimal' })}
       </div>
-      {field('tabOpening', 'Brother owes me (negative if I owe him)', centsToInput(s.tabOpeningCents), { inputMode: 'decimal' })}
       <div className="grid grid-cols-3 gap-3">
         {field('emergencyBuffer', 'Emergency buffer', centsToInput(s.emergencyBufferCents), { inputMode: 'decimal' })}
         {field('projectionMonths', 'Projection months', String(s.projectionMonths), { type: 'number', min: 1, max: 36 })}
