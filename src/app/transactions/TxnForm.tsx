@@ -138,14 +138,14 @@ function Inner({ categories, sources, today, initial, preset, state, action, pen
           </select>
         </div>
         {kind === 'transfer' ? (
-          <div>
+          <div key="to">
             <label className="label">To</label>
             <input type="hidden" name="toAccount" value={account === 'bank' ? 'cash' : 'bank'} />
             <div className="input bg-stone-50">{account === 'bank' ? 'Cash' : 'Bank'}</div>
             <FieldError msg={e.toAccount} />
           </div>
         ) : (
-          <div>
+          <div key="note">
             <label className="label" htmlFor="note">Note</label>
             <input id="note" name="note" className="input" defaultValue={initial?.note ?? ''} />
           </div>

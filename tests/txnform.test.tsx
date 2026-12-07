@@ -34,3 +34,15 @@ describe('TxnForm after a validation error', () => {
     });
   });
 });
+
+describe('TxnForm kind switching', () => {
+  it('switches to Transfer and back without React controlled/uncontrolled warnings', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { getByText } = render(<TxnForm categories={cats} sources={[]} today="2026-12-07" />);
+    fireEvent.click(getByText('Transfer'));
+    fireEvent.click(getByText('Expense'));
+    const msgs = errors.mock.calls.map((c) => String(c[0]));
+    errors.mockRestore();
+    expect(msgs.filter((m) => /uncontrolled|controlled input/i.test(m))).toEqual([]);
+  });
+});
