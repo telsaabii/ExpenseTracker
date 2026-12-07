@@ -1,37 +1,136 @@
 # Expense Tracker
 
-A personal expense tracker that runs only on your machine: expenses, income, Bank/Cash balances, recurring bills (monthly or every few months), a wishlist, and a balance projection.
+A personal finance app that runs **only on your own computer**. It tracks:
 
-## Run it
+- your daily spending, sorted into categories and marked fixed or variable
+- your income and where it comes from
+- your Bank and Cash balances
+- recurring bills and income, monthly or every few months (for example rent every 3 months)
+- a wishlist, showing what each item would do to your balance and how long until you can afford it
+- a projection of your balance for the next N months at your current rate of spending
+
+There are no accounts, no cloud and no internet connection. Everything is stored in one file on your machine.
+
+---
+
+## 1. Install and run
+
+You need **Node.js 22 or newer** (it's tested on Node 24) and git.
 
 ```bash
+git clone https://github.com/telsaabii/ExpenseTracker.git
+cd ExpenseTracker
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open **http://localhost:3000**. To stop the app, press `Ctrl+C` in the terminal.
 
-**First time:** go to **Settings** and enter today's bank and cash balances, then add rent, bills and salary under **Recurring**.
+The first run creates your database at `data/expenses.db` with a default list of categories.
 
-## Your data
-
-Everything is stored in one SQLite file: `data/expenses.db` (created on first run, not committed to git).
-
-- **Back up:** copy `data/expenses.db` somewhere safe (stop the app first, or also copy the `-wal`/`-shm` files next to it).
-- **Restore:** put the file back in `data/`.
-- **Export:** Settings → Download CSV.
-- Use a different database file: `EXPENSES_DB=/path/to/file.db npm run dev`.
-
-## How the numbers work
-
-- **Bills every few months** (e.g. rent every 3 months): the projection subtracts the full amount in the months it's due; the Recurring page and the dashboard's *Set aside* card spread it per month so you know how much to put aside.
-- **Balance** = opening balances (Settings, as of the start of the start date) + everything dated **on or after** the start date. Older entries are history: they show in monthly views and averages but don't move your balance.
-- **Projection** starts from your cash (Bank + Cash), adds recurring income, subtracts recurring bills in the months they're due, and subtracts your average variable spending over the last 3 full months.
-
-## Development
+### Updating to a newer version
 
 ```bash
-npm test          # unit tests for all the money logic
-npm run build     # production build / type check
-npm run db:generate  # after editing src/lib/db/schema.ts
+git pull
+npm install
+npm run dev
+```
+
+Database changes are applied automatically when the app starts, and your data is kept. Back up `data/expenses.db` before updating, just in case (see section 5).
+
+---
+
+## 2. First-time setup (5 minutes)
+
+1. **Settings.** Set the **Start date**, usually today, and enter what you had in your **Bank** and in your **Cash** wallet at the **start** of that day.
+   - Anything you log from that date on changes your balance.
+   - Entries dated before it are history. They show in monthly views and averages but don't change your balance.
+2. **Recurring.** Add things that repeat:
+   - Income, for example Salary on the 1st of every month.
+   - Bills, for example rent, internet or the gym. Choose how often each repeats: **every month, every 2, 3 or 6 months, or every year**. For rent of $975 every 3 months from January 1, set the amount to 975, "Repeats" to every 3 months, the day to 1 and the first payment to January 1.
+   - Each one is added to Transactions automatically when it's due.
+3. **Settings → Categories** (optional). Rename or add categories, choose whether each defaults to fixed or variable, and set a **monthly budget** if you want a warning when you go over.
+
+---
+
+## 3. Daily use
+
+### Transactions
+Your log of everything, one month at a time (use ← → to change month).
+
+| Entry type | When to use it | Effect on balance |
+|---|---|---|
+| **Expense** | You spent money | Subtracted from Bank or Cash ("Paid from") |
+| **Income** | Money came in | Added to Bank or Cash |
+| **Transfer** | Moving your own money, such as an ATM withdrawal (Bank → Cash) | Moves between accounts; not counted as spending or income |
+
+- **Fixed vs variable:** each category fills this in for you, and you can change it. Fixed covers rent, subscriptions and the gym. Variable covers food, transport and going out.
+- The form starts with **Bank** selected. For cash spending, switch "Paid from" to **Cash**.
+- **Edit** fixes an entry, for example when this month's electricity bill differs from the usual amount. **Delete** removes it.
+- ↻ marks entries created from a recurring rule. 🕘 marks history, meaning entries before your start date.
+- Each month shows income, spending (fixed and variable), net, and spending per category with budget bars.
+
+### Dashboard
+- **Bank, Cash and Total**, plus about how many months of spending your total would cover.
+- **Set aside for upcoming bills:** for a bill paid every few months, how much to put aside each month and how much should be ready by the end of this month.
+- **This month vs last month**, and any categories over budget.
+- A 6-month projection chart.
+
+### Wishlist
+Add things you want, with a price, a priority and optionally a "want it by" date and a link. For each item you see:
+- your balance if you bought it today
+- **when you can afford it** at your current savings rate (the average over the last 3 full months). If you've set an emergency buffer in Settings, it's kept untouched.
+- how much to save per month to have it by your target date
+- **Plan:** pick a month to include the purchase in the projection.
+- **Mark bought:** records it as an expense and moves it to the *Bought* list. If you later edit that expense, the Bought list shows the edited amount.
+
+### Projection
+Choose how many months ahead to look, tick wishlist items to see the effect of buying them, and compare the two lines. A table below breaks down every month.
+
+---
+
+## 4. How the numbers are calculated
+
+- **Balance** = your Settings balances + everything dated **on or after** the start date.
+- **Projection, month by month:**
+  - It starts from your current Bank + Cash.
+  - **plus** recurring income in the months it's due
+  - **minus** recurring bills in the months they're **actually due**. A bill paid every 3 months hits your balance only every third month.
+  - **minus** your average **variable** spending: what you logged by hand over the last 3 full months, not counting recurring entries or wishlist purchases.
+  - The current month counts only what's still to come: bills not yet due, and variable spending above what you've already logged this month.
+- **Set-aside amount** for a bill every N months = amount ÷ N per month, saved in the N months before it's due. For example $975 every 3 months means $325 a month, with all $975 ready by the end of the month before it's due.
+- **Savings rate** (used by the wishlist) = average of income − spending over the last 3 full months, not counting wishlist purchases.
+
+---
+
+## 5. Your data
+
+- All your data is in **`data/expenses.db`**. That folder is excluded from git, so pushing never uploads it.
+- **Back up:** stop the app, then copy `data/expenses.db` somewhere safe. If the app is still running, also copy `expenses.db-wal` and `expenses.db-shm` next to it.
+- **Restore:** stop the app, put the file back in `data/`, and start it again.
+- **Export:** Settings → **Download CSV** gives you every transaction as a spreadsheet.
+- **Use a different database file:** `EXPENSES_DB=/path/to/other.db npm run dev`. This is handy for trying things out without touching your real data.
+
+---
+
+## 6. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| A red error box or blank page after updating | Stop the app (`Ctrl+C`) and run `npm install` then `npm run dev` again. |
+| Port 3000 already in use | `npm run dev -- -p 3001` and open http://localhost:3001 |
+| Balance looks wrong | Check the start date and balances in Settings, and check each entry's account (Bank or Cash). Don't move the start date to fix a drift; add a correcting entry instead. |
+| A recurring bill didn't appear | It's added when its day arrives, the next time you open the app. Check that it isn't paused and that its first payment date has passed. |
+| `npm install` fails | Make sure `node -v` shows 22 or newer. |
+
+---
+
+## For developers and coding agents
+
+See **[AGENTS.md](AGENTS.md)** for the architecture, conventions, database migrations and testing. The original design is in `docs/superpowers/specs/`, but parts of it are now out of date: AGENTS.md lists what changed since.
+
+```bash
+npm test             # unit and component tests (Vitest)
+npm run build        # production build + type check
+npm run lint
 ```
