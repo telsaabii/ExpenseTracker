@@ -5,6 +5,7 @@ import { listCategories } from '@/lib/repo/categories';
 import { getSettings } from '@/lib/repo/settings';
 import { getTxn, listIncomeSources, listTxns } from '@/lib/repo/transactions';
 import { monthSummary } from '@/lib/domain/months';
+import { monthBalances, type Balances } from '@/lib/domain/balance';
 import { monthOf } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import type { Category, Txn } from '@/lib/domain/types';
@@ -31,18 +32,23 @@ async function Transactions({ searchParams }: { searchParams: SP }) {
 
   const cats = listCategories(db);
   const settings = getSettings(db);
-  const txns = listTxns(db, { month });
+  const allTxns = listTxns(db);
+  const txns = allTxns.filter((t) => monthOf(t.date) === month);
   const sum = monthSummary(txns, month, cats);
+  const bal = monthBalances(settings, allTxns, month);
+  const noBalance = bal.start == null ? 'Before your start date' : undefined;
+  const split = (b: Balances | null) => (b ? `Bank ${formatMoney(b.bankCents)} · Cash ${formatMoney(b.cashCents)}` : noBalance);
 
   return (
     <>
       <PageTitle right={<MonthPicker month={month} basePath="/transactions" />}>Transactions</PageTitle>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Stat label="Start balance" cents={bal.start?.cashTotalCents ?? null} hint={split(bal.start)} />
         <Stat label="Income" cents={sum.incomeCents} />
         <Stat label="Spending" cents={sum.spendingCents} hint={`Fixed ${formatMoney(sum.fixedCents)} · Variable ${formatMoney(sum.variableCents)}`} />
         <Stat label="Net" cents={sum.netCents} tone="auto" />
-        <Stat label="Entries" cents={null} text={txns.length} hint="this month" />
+        <Stat label={month === monthOf(today) ? 'End balance (so far)' : 'End balance'} cents={bal.end?.cashTotalCents ?? null} tone={bal.end ? 'auto' : undefined} hint={split(bal.end)} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
@@ -76,7 +82,7 @@ async function Transactions({ searchParams }: { searchParams: SP }) {
           )}
         </div>
 
-        <Card title="Entries">
+        <Card title={txns.length > 0 ? `Entries (${txns.length})` : 'Entries'}>
           {txns.length === 0 ? (
             <p className="text-sm text-stone-500">Nothing logged this month yet.</p>
           ) : (
