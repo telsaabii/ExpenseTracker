@@ -22,11 +22,17 @@ export function WishForm() {
           <FieldError msg={e.price} />
         </div>
         <div>
-          <label className="label" htmlFor="priority">Priority</label>
-          <select id="priority" name="priority" className="input" defaultValue="2">
-            <option value="1">High</option><option value="2">Medium</option><option value="3">Low</option>
-          </select>
+          <label className="label" htmlFor="priceMax">Up to (optional)</label>
+          <input id="priceMax" name="priceMax" className="input" inputMode="decimal" placeholder="0.00" />
+          <FieldError msg={e.priceMax} />
         </div>
+      </div>
+      <p className="-mt-1 text-xs text-stone-500">Not sure of the price? Fill in both for a range.</p>
+      <div>
+        <label className="label" htmlFor="priority">Priority</label>
+        <select id="priority" name="priority" className="input" defaultValue="2">
+          <option value="1">High</option><option value="2">Medium</option><option value="3">Low</option>
+        </select>
       </div>
       <div>
         <label className="label" htmlFor="targetDate">Want it by (optional)</label>

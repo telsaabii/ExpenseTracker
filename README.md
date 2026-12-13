@@ -77,12 +77,12 @@ Your log of everything, one month at a time (use ← → to change month).
 - A 6-month projection chart.
 
 ### Wishlist
-Add things you want, with a price, a priority and optionally a "want it by" date and a link. For each item you see:
+Add things you want, with a price, a priority and optionally a "want it by" date and a link. If you don't know the exact price, fill in **Up to** as well to give a range (e.g. 800 to 1,200); everything below, the wishlist total and the projection then plan on the top of the range. For each item you see:
 - your balance if you bought it today
 - **when you can afford it** at your current savings rate (the average over the last 3 full months). If you've set an emergency buffer in Settings, it's kept untouched.
 - how much to save per month to have it by your target date
 - **Plan:** pick a month to include the purchase in the projection.
-- **Mark bought:** records it as an expense and moves it to the *Bought* list. If you later edit that expense, the Bought list shows the edited amount.
+- **Mark bought:** records it as an expense and moves it to the *Bought* list. An item with a price range asks what you actually paid first. If you later edit that expense, the Bought list shows the edited amount.
 
 ### Projection
 Choose how many months ahead to look, tick wishlist items to see the effect of buying them, and compare the two lines. A table below breaks down every month.

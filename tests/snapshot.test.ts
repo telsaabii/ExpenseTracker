@@ -10,7 +10,7 @@ describe('snapshot', () => {
     const db = createDb(':memory:');
     updateSettings(db, { startDate: '2026-10-31', bankOpeningCents: 500000 });
     createTxn(db, { kind: 'income', date: '2026-11-01', amountCents: 300000, account: 'bank', toAccount: null, categoryId: null, costType: null, source: 'Salary', recurringRuleId: null, note: null });
-    const id = createWish(db, { name: 'Laptop', priceCents: 150000, priority: 1, targetDate: null, plannedMonth: null, url: null, note: null });
+    const id = createWish(db, { name: 'Laptop', priceCents: 150000, priceMaxCents: null, priority: 1, targetDate: null, plannedMonth: null, url: null, note: null });
     markBought(db, id, { date: '2026-11-10', account: 'bank', categoryId: 15 });
     const s = snapshot(db, '2026-12-06');
     expect(s.balances.cashTotalCents).toBe(650000);

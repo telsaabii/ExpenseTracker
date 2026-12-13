@@ -3,9 +3,9 @@ import { loadDb } from '@/lib/server';
 import { snapshot } from '@/lib/snapshot';
 import { listWishes } from '@/lib/repo/wishlist';
 import { listCategories } from '@/lib/repo/categories';
-import { paidCents, wishlistStats } from '@/lib/domain/wishlist';
+import { paidCents, planCents, wishlistStats } from '@/lib/domain/wishlist';
 import { addMonths, monthLabel, monthOf } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
+import { centsToInput, formatMoney } from '@/lib/money';
 import type { Category, WishItem } from '@/lib/domain/types';
 import { Card, Loading, PageTitle, Stat } from '@/components/ui';
 import { WishForm } from './WishForm';
@@ -33,7 +33,7 @@ async function Wishlist() {
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Cash available" cents={snap.balances.cashTotalCents} hint={snap.settings.emergencyBufferCents ? `Keeping ${formatMoney(snap.settings.emergencyBufferCents)} as a buffer` : 'No emergency buffer set'} />
         <Stat label="You save per month" cents={snap.savingsRateCents} tone="auto" hint="Average of the last 3 full months" />
-        <Stat label="Wishlist total" cents={open.reduce((s, w) => s + w.priceCents, 0)} hint={`${open.length} item${open.length === 1 ? '' : 's'}`} />
+        <Stat label="Wishlist total" cents={open.reduce((s, w) => s + planCents(w), 0)} hint={`${open.length} item${open.length === 1 ? '' : 's'}${open.some((w) => w.priceMaxCents != null) ? ' · price ranges count at their top' : ''}`} />
       </div>
       <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
         <Card title="Add an item"><WishForm /></Card>
@@ -69,7 +69,10 @@ function WishCard({ w, stats, months, cats }: { w: WishItem; stats: ReturnType<t
           </div>
           <div className="mt-1 text-sm text-stone-600">{when}</div>
         </div>
-        <div className="text-right text-xl font-semibold">{formatMoney(w.priceCents)}</div>
+        <div className="text-right">
+          <div className="text-xl font-semibold">{formatMoney(w.priceCents)}{w.priceMaxCents != null && <> – {formatMoney(w.priceMaxCents)}</>}</div>
+          {w.priceMaxCents != null && <div className="text-xs text-stone-500">Figures below use {formatMoney(w.priceMaxCents)}</div>}
+        </div>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
         <div><dt className="text-xs text-stone-500">Balance if bought today</dt><dd className={stats.afterBuyCents < 0 ? 'text-red-600' : ''}>{formatMoney(stats.afterBuyCents)}</dd></div>
@@ -91,6 +94,7 @@ function WishCard({ w, stats, months, cats }: { w: WishItem; stats: ReturnType<t
           <select name="categoryId" className="input w-auto py-1.5" defaultValue={cats.find((c) => c.name === 'Other')?.id} aria-label="Category">
             {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
+          {w.priceMaxCents != null && <input name="paid" className="input w-28 py-1.5" inputMode="decimal" required defaultValue={centsToInput(w.priceMaxCents)} aria-label="Price paid" title="What you actually paid" />}
           <button className="btn-ghost">Mark bought</button>
         </form>
         <form action={deleteWishAction} className="ml-auto">

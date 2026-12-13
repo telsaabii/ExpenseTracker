@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseTxnForm, parseRuleForm } from '@/lib/forms';
+import { parseTxnForm, parseRuleForm, parseWishForm } from '@/lib/forms';
 
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
 
@@ -41,5 +41,30 @@ describe('parseRuleForm', () => {
   });
   it('names income rules after their source when no name is given', () => {
     expect(parseRuleForm(fd({ kind: 'income', amount: '3000', account: 'bank', source: 'Salary', dayOfMonth: '25', startDate: '2026-12-01' })).rule?.name).toBe('Salary');
+  });
+});
+
+describe('parseWishForm', () => {
+  it('builds an item with an exact price', () => {
+    const r = parseWishForm(fd({ name: ' Laptop ', price: '900', priority: '1', targetDate: '2027-03-01', url: '' }));
+    expect(r.errors).toEqual({});
+    expect(r.wish).toEqual({ name: 'Laptop', priceCents: 90000, priceMaxCents: null, priority: 1, targetDate: '2027-03-01', plannedMonth: null, url: null, note: null });
+  });
+  it('builds an item with a price range', () => {
+    expect(parseWishForm(fd({ name: 'Phone', price: '800', priceMax: '1,200.50' })).wish)
+      .toMatchObject({ priceCents: 80000, priceMaxCents: 120050, priority: 2 });
+  });
+  it('treats a top price equal to the price as no range', () => {
+    expect(parseWishForm(fd({ name: 'Phone', price: '800', priceMax: '800' })).wish?.priceMaxCents).toBeNull();
+  });
+  it('rejects a top price that is lower than the price or not an amount', () => {
+    expect(parseWishForm(fd({ name: 'Phone', price: '800', priceMax: '700' })).errors.priceMax).toBeTruthy();
+    expect(parseWishForm(fd({ name: 'Phone', price: '800', priceMax: 'abc' })).errors.priceMax).toBeTruthy();
+  });
+  it('rejects a missing name or price', () => {
+    const r = parseWishForm(fd({ name: '', price: '' }));
+    expect(r.errors.name).toBeTruthy();
+    expect(r.errors.price).toBeTruthy();
+    expect(r.wish).toBeUndefined();
   });
 });

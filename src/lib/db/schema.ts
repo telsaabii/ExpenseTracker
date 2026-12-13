@@ -53,6 +53,7 @@ export const wishlist = sqliteTable('wishlist', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   priceCents: integer('price_cents').notNull(),
+  priceMaxCents: integer('price_max_cents'),
   priority: integer('priority').$type<1 | 2 | 3>().notNull().default(2),
   targetDate: text('target_date'),
   plannedMonth: text('planned_month'),

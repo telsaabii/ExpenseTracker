@@ -23,4 +23,5 @@ export interface Settings {
   currency: string; emergencyBufferCents: number; projectionMonths: number;
 }
 export interface Category { id: number; name: string; defaultCostType: CostType; monthlyBudgetCents: number | null; sortOrder: number; }
-export interface WishItem { id: number; name: string; priceCents: number; priority: 1 | 2 | 3; targetDate: string | null; plannedMonth: string | null; url: string | null; note: string | null; boughtTxnId: number | null; }
+/** `priceCents` is the price, or the low end when `priceMaxCents` (the top of a price range) is set. */
+export interface WishItem { id: number; name: string; priceCents: number; priceMaxCents: number | null; priority: 1 | 2 | 3; targetDate: string | null; plannedMonth: string | null; url: string | null; note: string | null; boughtTxnId: number | null; }

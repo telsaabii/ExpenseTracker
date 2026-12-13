@@ -1,5 +1,6 @@
 import { parseMoney } from '@/lib/money';
 import type { Account, CostType, RecurringRule, Txn, TxnKind } from '@/lib/domain/types';
+import type { NewWish } from '@/lib/repo/wishlist';
 
 export type FieldErrors = Record<string, string>;
 export type NewTxn = Omit<Txn, 'id'>;
@@ -74,5 +75,25 @@ export function parseRuleForm(fd: FormData): { rule?: NewRuleInput; errors: Fiel
       categoryId: txn.categoryId, costType: txn.costType, source: txn.source,
       dayOfMonth: day, intervalMonths, startDate, active: true,
     },
+  };
+}
+
+/** Turns the wishlist form into a validated item, or field errors. `priceMax` is optional: the top of a price range. */
+export function parseWishForm(fd: FormData): { wish?: NewWish; errors: FieldErrors } {
+  const errors: FieldErrors = {};
+  const name = str(fd, 'name');
+  if (!name) errors.name = 'Give it a name';
+  const priceCents = moneyField(fd, 'price', errors);
+  let priceMaxCents: number | null = null;
+  if (str(fd, 'priceMax')) {
+    const max = moneyField(fd, 'priceMax', errors);
+    if (!errors.priceMax && !errors.price && max < priceCents) errors.priceMax = 'Must be more than the price';
+    else if (max > priceCents) priceMaxCents = max;
+  }
+  const priority = ([1, 2, 3] as const).find((p) => p === Number(str(fd, 'priority'))) ?? 2;
+  if (Object.keys(errors).length) return { errors };
+  return {
+    errors,
+    wish: { name, priceCents, priceMaxCents, priority, targetDate: str(fd, 'targetDate') || null, plannedMonth: null, url: str(fd, 'url') || null, note: str(fd, 'note') || null },
   };
 }

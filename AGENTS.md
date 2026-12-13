@@ -45,10 +45,10 @@ src/lib/domain/         PURE money logic: no DB, no React. Unit-tested.
   months.ts             monthSummary, avgVariableCents, avgMonthlySpendingCents, savingsRateCents
   recurring.ts          dueDates, nextDueDate, monthlyEquivalentCents, setAsideStatus, ruleToTxn
   projection.ts         project(): month-by-month cash projection
-  wishlist.ts           wishlistStats, paidCents
+  wishlist.ts           planCents, wishlistStats, paidCents
 src/lib/db/             schema.ts (Drizzle tables), client.ts (createDb/getDb, runs migrations + seed), seed.ts
 src/lib/repo/           thin DB read/write per table; maps rows ↔ domain types
-src/lib/forms.ts        parseTxnForm / parseRuleForm: FormData → validated object or field errors
+src/lib/forms.ts        parseTxnForm / parseRuleForm / parseWishForm: FormData → validated object or field errors
 src/lib/snapshot.ts     "where I stand now": settings, txns, trendTxns, balances, savings rate
 src/lib/server.ts       loadDb(): per-request DB access for Server Components (see Rendering)
 src/app/<page>/         page.tsx (Server Component) + actions.ts ('use server') + client form components
@@ -65,7 +65,7 @@ tests/                  mirrors src/lib; tests/helpers.ts has a txn() builder
 - **Txn kinds:** `expense` (−account), `income` (+account), `transfer` (account → toAccount, not spending).
 - **Recurring rules** repeat every `intervalMonths` (1 = monthly) on `dayOfMonth` (clamped to the month's last day), with due months counted from `startDate`'s month. `generateDue(db, today)` posts missing occurrences up to today and sets `lastGeneratedDate = today`; together with the unique index `(recurring_rule_id, date)` this makes generation idempotent and means **a deleted generated entry never comes back**. Generated txns carry `recurringRuleId`.
 - **Projection** (`project`): starts from cash (Bank + Cash); income and bills are applied on their **actual due dates** (a 3-monthly bill hits only every 3rd month); variable = average over the last 3 full months of **hand-logged** variable expenses (`recurringRuleId == null`), excluding wishlist purchases (`snapshot().trendTxns`). Month 0 = rest of the current month.
-- **Wishlist:** `markBought` creates an expense and sets `boughtTxnId` (idempotent: a second call returns the same txn). Bought items display `paidCents()` (the linked expense's amount, which the user may have edited).
+- **Wishlist:** an item's `priceCents` is its price, or the low end of a range when `priceMaxCents` is set. Every calculation (affordability, totals, projection) uses `planCents(item)`, the top of the range; never read `priceCents` directly for planning. `markBought` creates an expense (of `amountCents` when given, else `planCents`) and sets `boughtTxnId` (idempotent: a second call returns the same txn). Bought items display `paidCents()` (the linked expense's amount, which the user may have edited).
 
 ## Rendering (Next 16 + cacheComponents)
 - Synchronous SQLite reads in Server Components must happen at request time: every page renders an async inner component inside `<Suspense>` and calls **`await loadDb()`** (it calls `connection()` and runs `generateDue`). A new page that reads the DB must follow this pattern.

@@ -8,6 +8,7 @@ import { listWishes } from '@/lib/repo/wishlist';
 import { monthSummary } from '@/lib/domain/months';
 import { project } from '@/lib/domain/projection';
 import { setAsideStatus } from '@/lib/domain/recurring';
+import { planCents } from '@/lib/domain/wishlist';
 import { addMonths, monthLabel, monthOf } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { Card, Loading, Money, PageTitle, Stat } from '@/components/ui';
@@ -29,7 +30,7 @@ async function Dashboard() {
   const cur = monthSummary(snap.txns, thisMonth, cats);
   const prev = monthSummary(snap.txns, addMonths(thisMonth, -1), cats);
   const runway = snap.avgSpendingCents > 0 ? b.cashTotalCents / snap.avgSpendingCents : null;
-  const planned = listWishes(db).filter((w) => !w.boughtTxnId && w.plannedMonth).map((w) => ({ priceCents: w.priceCents, plannedMonth: w.plannedMonth! }));
+  const planned = listWishes(db).filter((w) => !w.boughtTxnId && w.plannedMonth).map((w) => ({ priceCents: planCents(w), plannedMonth: w.plannedMonth! }));
   const points = project({ today, months: 6, cashStartCents: b.cashTotalCents, rules, txns: snap.trendTxns, plannedWishes: planned });
   const isNew = snap.txns.length === 0 && settings.bankOpeningCents === 0 && settings.cashOpeningCents === 0;
   const saving = rules.filter((r) => r.active && r.kind === 'expense' && r.intervalMonths > 1).map((r) => ({ r, s: setAsideStatus(r, today) }));

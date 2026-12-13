@@ -3,6 +3,7 @@ import { loadDb } from '@/lib/server';
 import { snapshot } from '@/lib/snapshot';
 import { listRules } from '@/lib/repo/recurring';
 import { listWishes } from '@/lib/repo/wishlist';
+import { planCents } from '@/lib/domain/wishlist';
 import { project } from '@/lib/domain/projection';
 import { addMonths, monthLabel, monthOf } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
@@ -26,7 +27,7 @@ async function Projection({ searchParams }: { searchParams: SP }) {
   const included = new Set(sp.applied
     ? ([] as string[]).concat(sp.w ?? []).map(Number)
     : wishes.filter((w) => w.plannedMonth).map((w) => w.id));
-  const planned = wishes.filter((w) => included.has(w.id)).map((w) => ({ priceCents: w.priceCents, plannedMonth: w.plannedMonth ?? nextMonth }));
+  const planned = wishes.filter((w) => included.has(w.id)).map((w) => ({ priceCents: planCents(w), plannedMonth: w.plannedMonth ?? nextMonth }));
 
   const points = project({
     today, months, cashStartCents: snap.balances.cashTotalCents,
@@ -62,11 +63,11 @@ async function Projection({ searchParams }: { searchParams: SP }) {
                     <label key={w.id} className="flex items-center gap-2 text-sm">
                       <input type="checkbox" name="w" value={w.id} defaultChecked={included.has(w.id)} />
                       <span className="flex-1">{w.name}</span>
-                      <span className="text-stone-500">{formatMoney(w.priceCents)}</span>
+                      <span className="text-stone-500">{formatMoney(planCents(w))}</span>
                     </label>
                   ))}
                 </div>
-                <p className="mt-2 text-xs text-stone-500">Items without a planned month are counted next month.</p>
+                <p className="mt-2 text-xs text-stone-500">Items without a planned month are counted next month. Price ranges count at their top price.</p>
               </fieldset>
             )}
             <button className="btn w-full">Update</button>

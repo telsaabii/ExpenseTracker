@@ -2,23 +2,16 @@
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db/client';
 import { createWish, deleteWish, markBought, updateWish } from '@/lib/repo/wishlist';
-import { moneyField, type FieldErrors } from '@/lib/forms';
+import { parseWishForm, type FieldErrors } from '@/lib/forms';
+import { parseMoney } from '@/lib/money';
 import { todayLocal } from '@/lib/dates';
 
 export type WishFormState = { errors: FieldErrors; savedAt?: number };
 
 export async function addWishAction(_prev: WishFormState, fd: FormData): Promise<WishFormState> {
-  const errors: FieldErrors = {};
-  const name = String(fd.get('name') ?? '').trim();
-  if (!name) errors.name = 'Give it a name';
-  const priceCents = moneyField(fd, 'price', errors);
-  const targetDate = String(fd.get('targetDate') ?? '') || null;
-  const priority = ([1, 2, 3] as const).find((p) => p === Number(fd.get('priority'))) ?? 2;
-  if (Object.keys(errors).length) return { errors };
-  createWish(getDb(), {
-    name, priceCents, priority, targetDate, plannedMonth: null,
-    url: String(fd.get('url') ?? '').trim() || null, note: String(fd.get('note') ?? '').trim() || null,
-  });
+  const { wish, errors } = parseWishForm(fd);
+  if (!wish) return { errors };
+  createWish(getDb(), wish);
   revalidatePath('/', 'layout');
   return { errors: {}, savedAt: Date.now() };
 }
@@ -31,7 +24,14 @@ export async function planWishAction(fd: FormData): Promise<void> {
 
 export async function buyWishAction(fd: FormData): Promise<void> {
   const account = fd.get('account') === 'cash' ? 'cash' : 'bank';
-  markBought(getDb(), Number(fd.get('id')), { date: todayLocal(), account, categoryId: Number(fd.get('categoryId')) });
+  // Items with a price range ask what was actually paid; without a usable amount, nothing is recorded.
+  let amountCents: number | undefined;
+  if (fd.has('paid')) {
+    const paid = parseMoney(String(fd.get('paid')));
+    if (!paid) return;
+    amountCents = paid;
+  }
+  markBought(getDb(), Number(fd.get('id')), { date: todayLocal(), account, categoryId: Number(fd.get('categoryId')), amountCents });
   revalidatePath('/', 'layout');
 }
 
