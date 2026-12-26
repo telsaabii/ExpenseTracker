@@ -1,4 +1,5 @@
-import { parseMoney } from '@/lib/money';
+import { parseMoney, parseSignedMoney } from '@/lib/money';
+import type { ActualBalances } from '@/lib/domain/reconcile';
 import type { Account, CostType, RecurringRule, Txn, TxnKind } from '@/lib/domain/types';
 import type { NewWish } from '@/lib/repo/wishlist';
 
@@ -96,4 +97,20 @@ export function parseWishForm(fd: FormData): { wish?: NewWish; errors: FieldErro
     errors,
     wish: { name, priceCents, priceMaxCents, priority, targetDate: str(fd, 'targetDate') || null, plannedMonth: null, url: str(fd, 'url') || null, note: str(fd, 'note') || null },
   };
+}
+
+/** Balance check form: what is really in Bank and Cash. A blank account isn't checked, but at least one is needed. */
+export function parseCheckForm(fd: FormData): { actual?: ActualBalances; errors: FieldErrors } {
+  const errors: FieldErrors = {};
+  const read = (key: string) => {
+    const raw = str(fd, key);
+    if (!raw) return null;
+    const cents = parseSignedMoney(raw);
+    if (cents == null) errors[key] = 'Enter an amount like 12.50';
+    return cents;
+  };
+  const actual = { bankCents: read('bank'), cashCents: read('cash') };
+  if (Object.keys(errors).length) return { errors };
+  if (actual.bankCents == null && actual.cashCents == null) return { errors: { form: 'Enter your Bank or Cash amount' } };
+  return { actual, errors };
 }

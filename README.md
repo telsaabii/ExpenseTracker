@@ -74,6 +74,7 @@ Your log of everything, one month at a time (use ← → to change month).
 - **Bank, Cash and Total**, plus about how many months of spending your total would cover.
 - **Set aside for upcoming bills:** for a bill paid every few months, how much to put aside each month and how much should be ready by the end of this month.
 - **This month vs last month**, and any categories over budget.
+- **Check my balance:** when your real balance doesn't match the app, enter what you actually have in Bank and Cash. The gap is saved as an expense in the **Untracked** category (created the first time), so forgotten small purchases still count as spending. If one account is short and the other is over, it suggests a forgotten withdrawal or deposit instead. Extra money is saved as Untracked income.
 - A 6-month projection chart.
 
 ### Wishlist
@@ -120,7 +121,7 @@ Choose how many months ahead to look, tick wishlist items to see the effect of b
 |---|---|
 | A red error box or blank page after updating | Stop the app (`Ctrl+C`) and run `npm install` then `npm run dev` again. |
 | Port 3000 already in use | `npm run dev -- -p 3001` and open http://localhost:3001 |
-| Balance looks wrong | Check the start date and balances in Settings, and check each entry's account (Bank or Cash). Don't move the start date to fix a drift; add a correcting entry instead. |
+| Balance looks wrong | Check the start date and balances in Settings, and check each entry's account (Bank or Cash). Don't move the start date to fix a drift; use **Check my balance** on the Dashboard instead. |
 | A recurring bill didn't appear | It's added when its day arrives, the next time you open the app. Check that it isn't paused and that its first payment date has passed. |
 | `npm install` fails | Make sure `node -v` shows 22 or newer. |
 

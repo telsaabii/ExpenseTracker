@@ -8,6 +8,14 @@ export function parseMoney(input: string): number | null {
   return dollars * 100 + cents;
 }
 
+/** Like parseMoney, but allows a leading minus (e.g. an overdrawn account). */
+export function parseSignedMoney(input: string): number | null {
+  const s = input.trim();
+  const neg = s.startsWith('-');
+  const cents = parseMoney(neg ? s.slice(1) : s);
+  return cents != null && neg ? -cents : cents;
+}
+
 export function formatMoney(cents: number, currency = 'USD'): string {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
 }

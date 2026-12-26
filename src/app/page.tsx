@@ -13,6 +13,7 @@ import { addMonths, monthLabel, monthOf } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { Card, Loading, Money, PageTitle, Stat } from '@/components/ui';
 import { ProjectionChart } from '@/components/ProjectionChart';
+import { BalanceCheck } from './BalanceCheck';
 
 export default function DashboardPage() {
   return <Suspense fallback={<Loading />}><Dashboard /></Suspense>;
@@ -94,6 +95,8 @@ async function Dashboard() {
           )}
         </Card>
       </div>
+
+      <Card title="Check my balance" className="mb-6"><BalanceCheck bankCents={b.bankCents} cashCents={b.cashCents} /></Card>
 
       <Card title={<span className="flex justify-between"><span>Next 6 months</span><Link href="/projection" className="font-normal text-emerald-700 hover:underline">Explore →</Link></span>}>
         <ProjectionChart points={points} showWishlist={planned.length > 0} height={240} />

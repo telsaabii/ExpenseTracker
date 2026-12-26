@@ -45,6 +45,7 @@ src/lib/domain/         PURE money logic: no DB, no React. Unit-tested.
   months.ts             monthSummary, avgVariableCents, avgMonthlySpendingCents, savingsRateCents
   recurring.ts          dueDates, nextDueDate, monthlyEquivalentCents, setAsideStatus, ruleToTxn
   projection.ts         project(): month-by-month cash projection
+  reconcile.ts          planCheck(): entries that make app balances match real ones
   wishlist.ts           planCents, wishlistStats, paidCents
 src/lib/db/             schema.ts (Drizzle tables), client.ts (createDb/getDb, runs migrations + seed), seed.ts
 src/lib/repo/           thin DB read/write per table; maps rows ↔ domain types
@@ -65,6 +66,7 @@ tests/                  mirrors src/lib; tests/helpers.ts has a txn() builder
 - **Txn kinds:** `expense` (−account), `income` (+account), `transfer` (account → toAccount, not spending).
 - **Recurring rules** repeat every `intervalMonths` (1 = monthly) on `dayOfMonth` (clamped to the month's last day), with due months counted from `startDate`'s month. `generateDue(db, today)` posts missing occurrences up to today and sets `lastGeneratedDate = today`; together with the unique index `(recurring_rule_id, date)` this makes generation idempotent and means **a deleted generated entry never comes back**. Generated txns carry `recurringRuleId`.
 - **Projection** (`project`): starts from cash (Bank + Cash); income and bills are applied on their **actual due dates** (a 3-monthly bill hits only every 3rd month); variable = average over the last 3 full months of **hand-logged** variable expenses (`recurringRuleId == null`), excluding wishlist purchases (`snapshot().trendTxns`). Txns dated after today are added in their month: hand-logged variable ones count within the average (raising it only if larger), the rest in full, including future-dated wishlist purchases (`upcomingOneOffs`). Month 0 = rest of the current month.
+- **Balance check** (`planCheck`, `saveBalanceCheck`): the gap between real and app balances becomes ordinary txns dated today: variable expenses in the "Untracked" category (found by name, created on first use), a transfer when one account is short and the other over, or "Untracked" income. The gap is recomputed from `snapshot().balances` on save, so it's idempotent.
 - **Wishlist:** an item's `priceCents` is its price, or the low end of a range when `priceMaxCents` is set. Every calculation (affordability, totals, projection) uses `planCents(item)`, the top of the range; never read `priceCents` directly for planning. `markBought` creates an expense (of `amountCents` when given, else `planCents`) and sets `boughtTxnId` (idempotent: a second call returns the same txn). Bought items display `paidCents()` (the linked expense's amount, which the user may have edited).
 
 ## Rendering (Next 16 + cacheComponents)
