@@ -91,12 +91,13 @@ Choose how many months ahead to look, tick wishlist items to see the effect of b
 
 ## 4. How the numbers are calculated
 
-- **Balance** = your Settings balances + everything dated **on or after** the start date.
+- **Balance** = your Settings balances + everything dated **on or after** the start date, up to today. Entries dated in the future show in their month on the Transactions page and start counting on their date.
 - **Projection, month by month:**
   - It starts from your current Bank + Cash.
   - **plus** recurring income in the months it's due
   - **minus** recurring bills in the months they're **actually due**. A bill paid every 3 months hits your balance only every third month.
   - **minus** your average **variable** spending: what you logged by hand over the last 3 full months, not counting recurring entries or wishlist purchases.
+  - Entries you've dated in the future count in their month. A future variable expense is treated as part of that month's average, and only raises it if it's larger.
   - The current month counts only what's still to come: bills not yet due, and variable spending above what you've already logged this month.
 - **Set-aside amount** for a bill every N months = amount ÷ N per month, saved in the N months before it's due. For example $975 every 3 months means $325 a month, with all $975 ready by the end of the month before it's due.
 - **Savings rate** (used by the wishlist) = average of income − spending over the last 3 full months, not counting wishlist purchases.

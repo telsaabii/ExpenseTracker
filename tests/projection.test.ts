@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { project } from '@/lib/domain/projection';
-import type { RecurringRule } from '@/lib/domain/types';
+import { project, type ProjectionInput } from '@/lib/domain/projection';
+import type { RecurringRule, Txn } from '@/lib/domain/types';
 import { txn } from './helpers';
 
 const rule = (p: Partial<RecurringRule>): RecurringRule => ({
@@ -44,5 +44,55 @@ describe('project', () => {
     const pts = project({ today: '2026-12-06', cashStartCents: 12345, months: 3, rules: [], txns: [], plannedWishes: [] });
     expect(pts.map((p) => p.balanceCents)).toEqual([12345, 12345, 12345, 12345]);
     expect(pts.every((p) => Object.values(p).every((x) => typeof x === 'string' || Number.isFinite(x)))).toBe(true);
+  });
+
+  describe('entries dated after today', () => {
+    const history = [v('2026-09-10', 50000), v('2026-10-10', 50000), v('2026-11-10', 50000)];
+    const run = (txns: Txn[], extra: Partial<ProjectionInput> = {}) =>
+      project({ today: '2026-12-06', cashStartCents: 200000, months: 2, rules: [], txns, plannedWishes: [], ...extra });
+
+    it('adds future income and fixed expenses in the month they are dated', () => {
+      const pts = run([
+        txn({ kind: 'income', date: '2027-01-01', amountCents: 30000 }),
+        txn({ kind: 'expense', date: '2027-01-15', amountCents: 10000, costType: 'fixed' }),
+      ]);
+      expect(pts.map((p) => p.incomeCents)).toEqual([0, 30000, 0]);
+      expect(pts.map((p) => p.fixedCents)).toEqual([0, 10000, 0]);
+      expect(pts.map((p) => p.balanceCents)).toEqual([200000, 220000, 220000]);
+    });
+
+    it('does not add entries dated today, which are already in the starting balance', () => {
+      const pts = run([txn({ kind: 'income', date: '2026-12-06', amountCents: 30000 })]);
+      expect(pts[0].balanceCents).toBe(200000);
+    });
+
+    it('ignores future transfers', () => {
+      const pts = run([txn({ kind: 'transfer', date: '2027-01-01', amountCents: 20000, toAccount: 'cash' })]);
+      expect(pts.map((p) => p.balanceCents)).toEqual([200000, 200000, 200000]);
+    });
+
+    it('counts a future variable expense as part of the usual monthly estimate', () => {
+      const pts = run([...history, v('2027-01-10', 20000)]);
+      expect(pts[1].variableCents).toBe(50000);
+    });
+
+    it('raises the estimate when future variable expenses exceed it', () => {
+      const pts = run([...history, v('2027-01-10', 70000)]);
+      expect(pts.map((p) => p.variableCents)).toEqual([50000, 70000, 50000]);
+    });
+
+    it('keeps later-this-month variable expenses in the rest-of-month estimate', () => {
+      // 40000 already spent + 20000 still to come beats the 50000 average: 20000 is left to pay.
+      const pts = run([...history, v('2026-12-02', 40000), v('2026-12-20', 20000)]);
+      expect(pts[0].variableCents).toBe(20000);
+      // 10000 spent + 20000 to come is under the average: 40000 is left to pay, including the 20000.
+      expect(run([...history, v('2026-12-02', 10000), v('2026-12-20', 20000)])[0].variableCents).toBe(40000);
+    });
+
+    it('adds future one-off purchases on top of the usual estimate', () => {
+      const pts = run(history, { upcomingOneOffs: [v('2027-01-10', 15000)] });
+      expect(pts[1].variableCents).toBe(65000);
+      expect(pts[1].balanceCents).toBe(200000 - 50000 - 65000);
+    });
   });
 });

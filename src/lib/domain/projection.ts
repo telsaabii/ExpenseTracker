@@ -12,6 +12,8 @@ export interface ProjectionPoint {
 export interface ProjectionInput {
   today: string; cashStartCents: number; months: number;
   rules: RecurringRule[]; txns: Txn[];
+  /** Future-dated purchases left out of `txns` (bought wishlist items): added in full, on top of the usual spending. */
+  upcomingOneOffs?: Txn[];
   plannedWishes: { priceCents: number; plannedMonth: string }[];
 }
 
@@ -19,14 +21,18 @@ export interface ProjectionInput {
  * Month-by-month cash projection. Index 0 is the rest of the current month; 1..months are full months.
  * Fixed = recurring rules on their actual due dates (a 3-monthly bill hits only in its due months);
  * variable = 3-month average of hand-logged variable spending.
+ * cashStartCents covers entries up to today; entries dated later are added in their own month. Future hand-logged
+ * variable expenses are part of that month's average, and raise it only when they exceed it.
  */
 export function project(input: ProjectionInput): ProjectionPoint[] {
   const { today, months, txns } = input;
   const current = monthOf(today);
   const avgVar = avgVariableCents(txns, today);
-  const loggedVarThisMonth = txns
-    .filter((t) => t.kind === 'expense' && t.costType === 'variable' && t.recurringRuleId == null && monthOf(t.date) === current)
-    .reduce((s, t) => s + t.amountCents, 0);
+  const isUsualVar = (t: Txn) => t.kind === 'expense' && t.costType === 'variable' && t.recurringRuleId == null;
+  const sum = (ts: Txn[]) => ts.reduce((s, t) => s + t.amountCents, 0);
+  const spentVarThisMonth = sum(txns.filter((t) => isUsualVar(t) && monthOf(t.date) === current && t.date <= today));
+  const future = txns.filter((t) => t.date > today);
+  const oneOffs = (input.upcomingOneOffs ?? []).filter((t) => t.date > today);
   const active = input.rules.filter((r) => r.active);
 
   const points: ProjectionPoint[] = [];
@@ -41,7 +47,12 @@ export function project(input: ProjectionInput): ProjectionPoint[] {
       const n = dueDates(r, from, to).length;
       if (r.kind === 'income') incomeCents += n * r.amountCents; else fixedCents += n * r.amountCents;
     }
-    const variableCents = i === 0 ? Math.max(0, avgVar - loggedVarThisMonth) : avgVar;
+    const dated = future.filter((t) => monthOf(t.date) === month);
+    incomeCents += sum(dated.filter((t) => t.kind === 'income'));
+    fixedCents += sum(dated.filter((t) => t.kind === 'expense' && !isUsualVar(t)));
+    const usualVar = i === 0 ? avgVar - spentVarThisMonth : avgVar;
+    const variableCents = Math.max(0, usualVar, sum(dated.filter(isUsualVar)))
+      + sum(oneOffs.filter((t) => monthOf(t.date) === month));
     const wishlistCents = input.plannedWishes
       .filter((w) => (i === 0 ? w.plannedMonth <= month : w.plannedMonth === month))
       .reduce((s, w) => s + w.priceCents, 0);

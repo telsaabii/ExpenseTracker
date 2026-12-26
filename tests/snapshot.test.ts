@@ -18,4 +18,29 @@ describe('snapshot', () => {
     expect(s.avgSpendingCents).toBe(0);
     expect(s.trendTxns.some((t) => t.note === 'Laptop')).toBe(false);
   });
+
+  it('counts entries dated today but not later ones in the balances', () => {
+    const db = createDb(':memory:');
+    updateSettings(db, { startDate: '2026-12-01', bankOpeningCents: 100000, cashOpeningCents: 10000 });
+    const withdraw = (date: string, amountCents: number) =>
+      createTxn(db, { kind: 'transfer', date, amountCents, account: 'bank', toAccount: 'cash', categoryId: null, costType: null, source: null, recurringRuleId: null, note: null });
+    withdraw('2026-12-26', 5000);
+    withdraw('2026-12-27', 20000);
+    expect(snapshot(db, '2026-12-26').balances).toEqual({ bankCents: 95000, cashCents: 15000, cashTotalCents: 110000 });
+    expect(snapshot(db, '2026-12-27').balances).toEqual({ bankCents: 75000, cashCents: 35000, cashTotalCents: 110000 });
+  });
+
+  it('lists only future-dated wishlist purchases as upcoming one-offs', () => {
+    const db = createDb(':memory:');
+    updateSettings(db, { startDate: '2026-12-01', bankOpeningCents: 500000 });
+    const buy = (name: string, date: string) => {
+      const id = createWish(db, { name, priceCents: 15000, priceMaxCents: null, priority: 1, targetDate: null, plannedMonth: null, url: null, note: null });
+      markBought(db, id, { date, account: 'bank', categoryId: 15 });
+    };
+    buy('Desk', '2026-12-26');
+    buy('Chair', '2027-01-10');
+    const s = snapshot(db, '2026-12-26');
+    expect(s.balances.cashTotalCents).toBe(485000);
+    expect(s.upcomingOneOffs.map((t) => t.date)).toEqual(['2027-01-10']);
+  });
 });
