@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
 import { loadDb } from '@/lib/server';
 import { listCategories } from '@/lib/repo/categories';
 import { getSettings } from '@/lib/repo/settings';
@@ -8,11 +7,10 @@ import { monthSummary } from '@/lib/domain/months';
 import { monthBalances, type Balances } from '@/lib/domain/balance';
 import { monthOf } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import type { Category, Txn } from '@/lib/domain/types';
-import { Card, Loading, Money, PageTitle, Stat } from '@/components/ui';
+import { Card, Loading, PageTitle, Stat } from '@/components/ui';
 import { MonthPicker } from '@/components/MonthPicker';
 import { TxnForm } from './TxnForm';
-import { deleteTxnAction } from './actions';
+import { TxnTable } from './TxnTable';
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -83,60 +81,9 @@ async function Transactions({ searchParams }: { searchParams: SP }) {
         </div>
 
         <Card title={txns.length > 0 ? `Entries (${txns.length})` : 'Entries'}>
-          {txns.length === 0 ? (
-            <p className="text-sm text-stone-500">Nothing logged this month yet.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-stone-500">
-                  <tr><th className="py-2">Date</th><th>What</th><th>Account</th><th className="text-right">Amount</th><th /></tr>
-                </thead>
-                <tbody>
-                  {txns.map((t) => (
-                    <Row key={t.id} t={t} cats={cats} historical={t.date < settings.startDate} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <TxnTable txns={txns} categories={cats} startDate={settings.startDate} />
         </Card>
       </div>
     </>
-  );
-}
-
-function Row({ t, cats, historical }: { t: Txn; cats: Category[]; historical: boolean }) {
-  let what: React.ReactNode;
-  let signed: number;
-  if (t.kind === 'expense') {
-    what = (
-      <>
-        <span className="font-medium">{cats.find((c) => c.id === t.categoryId)?.name ?? 'Expense'}</span>
-        <span className="ml-2 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-600">{t.costType}</span>
-        {t.recurringRuleId && <span className="ml-1 text-xs text-stone-400" title="From a recurring rule">↻</span>}
-      </>
-    );
-    signed = -t.amountCents;
-  } else if (t.kind === 'income') {
-    what = <span className="font-medium">{t.source ?? 'Income'}</span>;
-    signed = t.amountCents;
-  } else {
-    what = <span className="text-stone-600">Transfer {t.account} → {t.toAccount}</span>;
-    signed = 0;
-  }
-  return (
-    <tr className="border-t border-stone-100">
-      <td className="py-2 whitespace-nowrap text-stone-500">{t.date.slice(5)}{historical && <span className="ml-1 text-xs" title="Before your start date: history only, doesn't change balances">🕘</span>}</td>
-      <td>{what}{t.note && t.note !== (t.kind === 'income' ? t.source : '') && <div className="text-xs text-stone-500">{t.note}</div>}</td>
-      <td className="capitalize text-stone-500">{t.account}</td>
-      <td className="text-right">{signed === 0 ? <Money cents={t.amountCents} /> : <Money cents={signed} signed />}</td>
-      <td className="whitespace-nowrap pl-3 text-right">
-        <Link href={`/transactions?month=${t.date.slice(0, 7)}&edit=${t.id}`} className="mr-3 text-sm text-stone-600 hover:underline">Edit</Link>
-        <form action={deleteTxnAction} className="inline">
-          <input type="hidden" name="id" value={t.id} />
-          <button className="btn-danger">Delete</button>
-        </form>
-      </td>
-    </tr>
   );
 }

@@ -46,6 +46,7 @@ src/lib/domain/         PURE money logic: no DB, no React. Unit-tested.
   recurring.ts          dueDates, nextDueDate, monthlyEquivalentCents, setAsideStatus, ruleToTxn
   projection.ts         project(): month-by-month cash projection
   reconcile.ts          planCheck(): entries that make app balances match real ones
+  sort.ts               sortTxns, txnLabel: ordering for the Transactions table
   wishlist.ts           planCents, wishlistStats, paidCents
 src/lib/db/             schema.ts (Drizzle tables), client.ts (createDb/getDb, runs migrations + seed), seed.ts
 src/lib/repo/           thin DB read/write per table; maps rows ↔ domain types

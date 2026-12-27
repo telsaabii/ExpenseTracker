@@ -67,6 +67,7 @@ Your log of everything, one month at a time (use ← → to change month).
 - **Fixed vs variable:** each category fills this in for you, and you can change it. Fixed covers rent, subscriptions and the gym. Variable covers food, transport and going out.
 - The form starts with **Bank** selected. For cash spending, switch "Paid from" to **Cash**.
 - **Edit** fixes an entry, for example when this month's electricity bill differs from the usual amount. **Delete** removes it.
+- **Sort** the list by clicking a column heading (Date, What, Account or Amount); click it again to reverse the order. Amount sorts by size, whether the money came in or went out.
 - ↻ marks entries created from a recurring rule. 🕘 marks history, meaning entries before your start date.
 - Each month shows income, spending (fixed and variable), net, and spending per category with budget bars.
 
